@@ -11313,7 +11313,9 @@ async function handleAuthSubmit(){
       if(!/^\d{6}$/.test(pin)) throw new Error('Your PIN must be exactly 6 digits.');
       if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(email)) throw new Error('Enter your email so you can get back in if you forget your PIN.');
       if(!signupState.codeSent || signupState.email !== email || signupState.username !== username){
-        const r = await window.DriftlineCloud.signupCode(username, email);
+        let r;
+        try{ r = await window.DriftlineCloud.signupCode(username, email); }
+        catch(err){ if(err && err.status === 404) r = { sent:false }; else throw err; } // an older game server without email codes
         if(r && r.sent){
           signupState = { codeSent:true, email, username };
           $('signup-code-wrap').classList.remove('hidden');
