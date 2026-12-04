@@ -1,0 +1,22 @@
+[
+  {
+    "id": "driftline",
+    "name": "Driftline",
+    "kind": "driftline",
+    "color": "#0e86c4",
+    "tagline": "GPS fishing game",
+    "admin": "http://127.0.0.1:5051",
+    "password_file": "../server/admin-password.txt",
+    "site": "https://driftlinegame.github.io/Driftline/"
+  },
+  {
+    "id": "ttt",
+    "name": "Tic-Tac-Toe³",
+    "kind": "ttt",
+    "color": "#8B5CF6",
+    "tagline": "9 Ultimate games at once",
+    "admin": "http://127.0.0.1:5050",
+    "password_file": "%USERPROFILE%/tictactoe3/server/admin-password.txt",
+    "site": "https://driftlinegame.github.io/tictactoe3/"
+  }
+]

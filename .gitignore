@@ -8,3 +8,7 @@ server/*.db
 server/*.db-*
 server/cloudflared.exe
 __pycache__/
+hub/config.json
+hub/hub-password.txt
+hub/email-password.txt
+hub/data/

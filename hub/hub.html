@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0a1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SCODE Hub">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="icon" href="/icon.png">
+<title>SCODE Hub</title>
+<style>
+:root{
+  --bg:#0d0a1f; --bg2:#15112e; --card:#1b1639; --card2:#231d48; --line:rgba(255,255,255,.09); --ink:#f4f1ff; --dim:#a9a2c9; --dim2:#7e77a3;
+  --pink:#EC4899; --violet:#8B5CF6; --blue:#3B82F6; --grad:linear-gradient(90deg,var(--pink),var(--violet),var(--blue));
+  --ok:#34d399; --bad:#f87171; --warn:#fbbf24;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+html,body{background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif; min-height:100%;}
+body{padding:calc(var(--safe-t) + 8px) 0 calc(var(--safe-b) + 30px); overscroll-behavior-y:contain;}
+button{font:inherit; color:inherit; border:none; background:none; cursor:pointer;}
+input,textarea,select{font:inherit; font-size:16px; color:var(--ink); background:var(--bg2); border:1.5px solid var(--line); border-radius:14px; padding:12px 14px; width:100%; outline:none;}
+input:focus,textarea:focus,select:focus{border-color:var(--violet);}
+textarea{resize:vertical; min-height:110px; line-height:1.45;}
+.wrap{max-width:640px; margin:0 auto; padding:0 16px;}
+.hidden{display:none !important;}
+.grad-text{background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent;}
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:46px; padding:0 18px; border-radius:14px; font-weight:800; font-size:15px; background:var(--card2); color:var(--ink);}
+.btn.pri{background:var(--grad); color:#fff; box-shadow:0 8px 24px rgba(139,92,246,.35);}
+.btn.bad{background:rgba(248,113,113,.14); color:#fca5a5;}
+.btn.small{min-height:36px; padding:0 12px; font-size:13px; border-radius:11px;}
+.btn.wide{width:100%;}
+.btn:disabled{opacity:.5;}
+.btn:active{transform:scale(.97);}
+.muted{color:var(--dim); font-size:13.5px; line-height:1.45;}
+.err{color:var(--bad); font-weight:700; font-size:13.5px; min-height:18px; margin-top:8px;}
+
+/* splash */
+#splash{position:fixed; inset:0; z-index:50; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; transition:opacity .45s, visibility .45s;}
+#splash img{width:128px; height:128px; animation:sp 1s cubic-bezier(.2,1.3,.4,1);}
+#splash span{font-weight:900; letter-spacing:.3em; font-size:12px; color:#6b6880;}
+#splash.gone{opacity:0; visibility:hidden;}
+@keyframes sp{from{transform:scale(.6); opacity:0}}
+
+/* header */
+.top{display:flex; align-items:center; gap:12px; padding:10px 0 14px;}
+.top img{width:40px; height:40px; border-radius:12px;}
+.top h1{font-size:22px; font-weight:900; letter-spacing:-.02em; flex:1; line-height:1.05;}
+.top h1 small{display:block; font-size:12px; font-weight:700; color:var(--dim); letter-spacing:0;}
+.iconbtn{width:42px; height:42px; border-radius:13px; background:var(--card); display:flex; align-items:center; justify-content:center;}
+.iconbtn svg{width:20px; height:20px; stroke:var(--ink); fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round;}
+.iconbtn.spin svg{animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* login */
+#login{min-height:calc(100dvh - 60px); display:flex; flex-direction:column; justify-content:center; gap:14px; padding-top:30px; padding-bottom:30px;}
+#login .logo{width:92px; height:92px; border-radius:26px; margin:0 auto 4px; box-shadow:0 14px 40px rgba(139,92,246,.4);}
+#login h2{text-align:center; font-size:30px; font-weight:900; letter-spacing:-.03em;}
+#login p{text-align:center;}
+#code-in{letter-spacing:.4em; font-weight:800; text-align:center; font-size:24px;}
+
+/* cards */
+.section{font-size:12px; font-weight:900; letter-spacing:.12em; text-transform:uppercase; color:var(--dim2); margin:22px 2px 10px;}
+.gcard{position:relative; display:block; width:100%; text-align:left; background:var(--card); border-radius:22px; padding:16px 16px 14px; margin-bottom:12px; overflow:hidden; border:1px solid var(--line);}
+.gcard::before{content:''; position:absolute; inset:0 auto 0 0; width:5px; background:var(--gc);}
+.gcard:active{transform:scale(.985);}
+.gcard-top{display:flex; align-items:center; gap:10px;}
+.gcard-top b{font-size:19px; font-weight:900; letter-spacing:-.01em; flex:1;}
+.gcard-top small{font-size:12.5px; color:var(--dim); font-weight:600;}
+.pill{display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:800; padding:5px 10px; border-radius:999px; background:rgba(52,211,153,.13); color:var(--ok);}
+.pill.off{background:rgba(248,113,113,.13); color:var(--bad);}
+.pill i{width:8px; height:8px; border-radius:50%; background:currentColor; box-shadow:0 0 0 3px rgba(52,211,153,.18);}
+.pill.off i{box-shadow:none;}
+.minis{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px;}
+.mini{background:var(--bg2); border-radius:14px; padding:9px 10px;}
+.mini b{display:block; font-size:18px; font-weight:900;}
+.mini span{font-size:11.5px; color:var(--dim); font-weight:700;}
+.gcard .chev{position:absolute; right:14px; top:18px; color:var(--dim2); font-size:20px;}
+.stats{display:grid; grid-template-columns:repeat(2,1fr); gap:10px;}
+.stat{background:var(--card); border:1px solid var(--line); border-radius:18px; padding:13px 14px;}
+.stat b{display:block; font-size:22px; font-weight:900; letter-spacing:-.02em; overflow-wrap:anywhere;}
+.stat span{font-size:12px; color:var(--dim); font-weight:700;}
+.panel{background:var(--card); border:1px solid var(--line); border-radius:20px; padding:14px; margin-bottom:12px;}
+.row{display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
+.row > .grow{flex:1; min-width:0;}
+.actions{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+
+/* game page */
+.ghead{border-radius:24px; padding:16px; margin-bottom:12px; background:linear-gradient(135deg, color-mix(in srgb, var(--gc) 55%, #120d2a), #120d2a 80%); border:1px solid var(--line);}
+.ghead h2{font-size:26px; font-weight:900; letter-spacing:-.03em;}
+.tabs{display:flex; gap:6px; overflow-x:auto; padding:2px 0 12px; scrollbar-width:none; position:sticky; top:0; z-index:3; background:var(--bg);}
+.tabs::-webkit-scrollbar{display:none;}
+.tab{flex:0 0 auto; padding:9px 15px; border-radius:999px; background:var(--card); font-weight:800; font-size:14px; color:var(--dim);}
+.tab.on{background:var(--ink); color:var(--bg);}
+.list{display:flex; flex-direction:column; gap:10px;}
+.item{background:var(--card); border:1px solid var(--line); border-radius:18px; padding:13px 14px;}
+.item-top{display:flex; align-items:center; gap:10px;}
+.item-top b{font-size:16px; font-weight:800;}
+.item-top .sub{font-size:12.5px; color:var(--dim);}
+.item .tags{display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 10px;}
+.tag{font-size:12px; font-weight:800; padding:4px 9px; border-radius:9px; background:var(--bg2); color:var(--dim);}
+.tag.good{color:var(--ok);} .tag.bad{color:var(--bad);} .tag.v{color:#c4b5fd;}
+.dot{display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--ok); box-shadow:0 0 0 3px rgba(52,211,153,.2);}
+.av{width:36px; height:36px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:20px; background:var(--bg2); flex:0 0 auto;}
+.bars{display:flex; align-items:flex-end; gap:5px; height:120px; padding-top:8px;}
+.bars div{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:4px; height:100%;}
+.bars i{width:100%; border-radius:6px 6px 3px 3px; background:var(--grad); min-height:3px;}
+.bars span{font-size:10px; color:var(--dim2); font-weight:700;}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace; font-weight:800; letter-spacing:.04em;}
+.kv{display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); font-size:14px;}
+.kv:last-child{border:none;}
+.kv span{color:var(--dim);}
+.check{display:flex; gap:10px; align-items:center; font-size:14px; font-weight:700; margin:10px 0;}
+.check input{width:22px; height:22px; accent-color:var(--violet);}
+#toast{position:fixed; left:50%; bottom:calc(var(--safe-b) + 22px); transform:translate(-50%, 30px); opacity:0; background:#fff; color:#1f1b2e; font-weight:800; font-size:14px; padding:12px 18px; border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.4); transition:.3s; z-index:60; max-width:calc(100vw - 32px); text-align:center;}
+#toast.show{opacity:1; transform:translate(-50%, 0);}
+.foot{text-align:center; margin-top:26px; font-size:12px; font-weight:800;}
+.empty{text-align:center; color:var(--dim); padding:20px 10px; font-size:14px;}
+</style>
+</head>
+<body>
+<div id="splash"><img src="/icon.png" alt="SCODE"><span>SCODE</span></div>
+
+<div class="wrap">
+  <!-- sign in -->
+  <section id="login" class="hidden">
+    <img class="logo" src="/icon.png" alt="">
+    <h2>SCODE <span class="grad-text">Hub</span></h2>
+    <p class="muted" id="login-note">Manage your game servers from anywhere.</p>
+    <div id="pw-step">
+      <input id="pw-in" type="password" placeholder="Hub password" autocomplete="current-password" autocapitalize="off">
+      <div class="err" id="pw-err"></div>
+      <button class="btn pri wide" id="pw-go">Continue</button>
+    </div>
+    <div id="code-step" class="hidden">
+      <p class="muted" id="code-note"></p>
+      <input id="code-in" type="tel" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code" style="margin-top:12px">
+      <div class="err" id="code-err"></div>
+      <button class="btn pri wide" id="code-go">Sign In</button>
+      <button class="btn wide" id="code-back" style="margin-top:8px">Back</button>
+    </div>
+    <p class="foot grad-text">Powered by SCODE</p>
+  </section>
+
+  <!-- home -->
+  <section id="home" class="hidden">
+    <div class="top">
+      <img src="/icon.png" alt="">
+      <h1>SCODE Hub<small id="home-sub">Your game servers</small></h1>
+      <button class="iconbtn" id="refresh" aria-label="Refresh"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg></button>
+    </div>
+    <div class="section">Games</div>
+    <div id="games"></div>
+    <div class="section">This PC</div>
+    <div id="pc"></div>
+    <div class="section">Security</div>
+    <div id="sec"></div>
+    <p class="foot grad-text">Powered by SCODE</p>
+  </section>
+
+  <!-- one game -->
+  <section id="game" class="hidden">
+    <div class="top">
+      <button class="iconbtn" id="back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <h1 id="g-title">Game<small id="g-sub"></small></h1>
+      <button class="iconbtn" id="g-refresh" aria-label="Refresh"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg></button>
+    </div>
+    <div class="tabs" id="tabs"></div>
+    <div id="pane"></div>
+    <p class="foot grad-text">Powered by SCODE</p>
+  </section>
+</div>
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mb = b => (b / 1048576).toFixed(b >= 104857600 ? 0 : 2) + ' MB';
+const gb = b => (b / 1073741824).toFixed(0) + ' GB';
+const n = v => (v ?? 0).toLocaleString();
+function ago(t){ if(!t) return '-'; const ms = t > 1e12 ? t : t * 1000; const s = (Date.now() - ms) / 1000;
+  return s < 60 ? 'just now' : s < 3600 ? Math.round(s/60) + ' min ago' : s < 86400 ? Math.round(s/3600) + ' h ago' : Math.round(s/86400) + ' days ago'; }
+function dur(s){ return s >= 86400 ? Math.floor(s/86400) + 'd ' + Math.floor(s%86400/3600) + 'h' : s >= 3600 ? Math.floor(s/3600) + 'h ' + Math.floor(s%3600/60) + 'm' : Math.floor(s/60) + ' min'; }
+function toast(t){ const e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(e._t); e._t = setTimeout(()=>e.classList.remove('show'), 2600); }
+function show(id){ ['login','home','game'].forEach(x=>$(x).classList.toggle('hidden', x !== id)); window.scrollTo(0, 0); }
+
+async function api(path, data, method){
+  const opts = { method: method || (data ? 'POST' : 'GET'), credentials:'same-origin', headers:{ 'X-Hub':'1' } };
+  if(data){ opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(data); }
+  const r = await fetch(path, opts);
+  let d = {};
+  try{ d = await r.json(); }catch(e){}
+  if(r.status === 401 && d.code === 'auth'){ show('login'); throw new Error('Please sign in'); }
+  if(!r.ok || d.ok === false) throw new Error(d.error || ('Error ' + r.status));
+  return d;
+}
+const gapi = (path, data, method) => api(`/g/${cur.id}/api/${path}`, data, method);
+
+/* ---------------- sign in ---------------- */
+$('pw-go').onclick = async ()=>{
+  $('pw-err').textContent = ''; $('pw-go').disabled = true;
+  try{
+    const d = await api('/auth/login', { password: $('pw-in').value });
+    if(d.needCode){
+      $('pw-step').classList.add('hidden'); $('code-step').classList.remove('hidden');
+      $('code-note').innerHTML = `We emailed a 6-digit code to <b>${esc(d.to)}</b>. This phone will be remembered for 30 days.`;
+      $('code-in').value = ''; setTimeout(()=>$('code-in').focus(), 60);
+    } else { $('pw-in').value = ''; loadHome(); }
+  }catch(e){ $('pw-err').textContent = e.message; }
+  $('pw-go').disabled = false;
+};
+$('pw-in').onkeydown = e=>{ if(e.key === 'Enter') $('pw-go').click(); };
+$('code-in').oninput = e=>{ e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); if(e.target.value.length === 6) $('code-go').click(); };
+let codeBusy = false;
+$('code-go').onclick = async ()=>{
+  if(codeBusy || $('code-in').value.length !== 6) return; codeBusy = true;
+  $('code-err').textContent = ''; $('code-go').disabled = true;
+  try{ await api('/auth/code', { code: $('code-in').value }); $('pw-in').value = ''; $('code-in').value = ''; $('code-step').classList.add('hidden'); $('pw-step').classList.remove('hidden'); loadHome(); toast('Signed in. This phone is trusted for 30 days.'); }
+  catch(e){ $('code-err').textContent = e.message; }
+  $('code-go').disabled = false; codeBusy = false;
+};
+$('code-back').onclick = ()=>{ $('code-step').classList.add('hidden'); $('pw-step').classList.remove('hidden'); };
+
+/* ---------------- home ---------------- */
+let status = null, cur = null, tab = null;
+async function loadHome(quiet){
+  const b = $('refresh'); b.classList.add('spin');
+  try{
+    status = await api('/api/status');
+    show(cur ? 'game' : 'home');
+    renderHome();
+    if(cur){ const g = status.games.find(x=>x.id === cur.id); if(g){ cur = g; renderGame(); } }
+  }catch(e){ if(!quiet && e.message !== 'Please sign in') toast(e.message); }
+  b.classList.remove('spin');
+}
+function gameMinis(g){
+  const o = g.overview || {};
+  if(g.kind === 'driftline') return [[o.players, 'accounts'], [(o.online || []).length, 'online now'], [o.today ? mb(o.today.bytes_out) : '0 MB', 'data today']];
+  if(g.kind === 'ttt') return [[o.accounts, 'accounts'], [(o.online || []).length, 'online now'], [(o.live || []).length, 'live games']];
+  return Object.entries(o).filter(([k, v])=>typeof v === 'number').slice(0, 3).map(([k, v])=>[v, k]);
+}
+function renderHome(){
+  const h = status.hub;
+  const on = status.games.filter(g=>g.online).length;
+  $('home-sub').textContent = `${on} of ${status.games.length} servers online`;
+  $('games').innerHTML = status.games.map(g=>`
+    <button class="gcard" style="--gc:${esc(g.color || '#8B5CF6')}" data-game="${esc(g.id)}">
+      <div class="gcard-top"><b>${esc(g.name)}</b>${g.online ? '<span class="pill"><i></i>Online</span>' : '<span class="pill off"><i></i>Offline</span>'}</div>
+      <small class="muted">${esc(g.tagline || '')}${g.online && g.overview ? ` · v${esc(g.overview.version)} · up ${dur(g.overview.uptime || 0)}` : g.error ? ' · ' + esc(g.error) : ''}</small>
+      ${g.online ? `<div class="minis">${gameMinis(g).map(([v, l])=>`<div class="mini"><b>${typeof v === 'number' ? n(v) : esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>` : ''}
+    </button>`).join('') || '<div class="empty">No games in hub\\games.json yet.</div>';
+  $('pc').innerHTML = `<div class="panel">
+    <div class="kv"><span>Hub</span><b>v${esc(h.version)} · up ${dur(h.uptime)}</b></div>
+    ${h.disk ? `<div class="kv"><span>Disk free</span><b>${gb(h.disk.free)} of ${gb(h.disk.total)}</b></div>` : ''}
+    <div class="kv"><span>Login codes go to</span><b>${esc(h.owner || 'not set')}</b></div></div>`;
+  $('sec').innerHTML = `<div class="panel">
+    <div class="muted" style="margin-bottom:8px">Trusted devices (no code needed for 30 days)</div>
+    ${h.devices.map(d=>`<div class="kv"><span>${esc(d.label)}</span><b>${ago(d.last_used)}</b></div>`).join('') || '<div class="muted">None yet.</div>'}
+    <div class="muted" style="margin:14px 0 8px">Recent activity</div>
+    ${h.events.slice(0, 8).map(e=>`<div class="kv"><span>${esc(e.what)}</span><b>${ago(e.ts)}</b></div>`).join('')}
+    <div class="actions" style="margin-top:12px">
+      <button class="btn small" data-act="signout">Sign out</button>
+      <button class="btn small bad" data-act="everywhere">Sign out everywhere</button>
+    </div></div>`;
+}
+document.addEventListener('click', async e=>{
+  const g = e.target.closest('[data-game]');
+  if(g){ cur = status.games.find(x=>x.id === g.dataset.game); tab = null; renderGame(); $('tabs').scrollLeft = 0; show('game'); return; }
+  const a = e.target.closest('[data-act]');
+  if(!a) return;
+  if(a.dataset.act === 'signout'){ await api('/auth/logout', {}); show('login'); }
+  if(a.dataset.act === 'everywhere'){ if(!confirm('Sign out every phone and computer? Each will need the password and an email code again.')) return; await api('/auth/logout', { everywhere:true }); show('login'); }
+});
+$('refresh').onclick = ()=>loadHome();
+$('back').onclick = ()=>{ cur = null; show('home'); loadHome(true); };
+$('g-refresh').onclick = ()=>loadHome();
+
+/* ---------------- game pages ---------------- */
+const TABS = {
+  driftline: [['overview','Overview'],['players','Players'],['announce','Announce'],['gifts','Gift codes'],['data','Data']],
+  ttt: [['overview','Overview'],['users','Users'],['live','Live games'],['lb','Leaderboard']],
+  generic: [['overview','Overview']]
+};
+function renderGame(){
+  document.body.style.setProperty('--gc', cur.color || '#8B5CF6');
+  $('g-title').innerHTML = `${esc(cur.name)}<small>${cur.online ? 'Online · v' + esc(cur.overview.version) + ' · up ' + dur(cur.overview.uptime || 0) : 'Offline'}</small>`;
+  const tabs = TABS[cur.kind] || TABS.generic;
+  if(!tab) tab = tabs[0][0];
+  $('tabs').innerHTML = tabs.map(([k, l])=>`<button class="tab${k === tab ? ' on' : ''}" data-tab="${k}">${l}</button>`).join('');
+  if(!cur.online){
+    $('pane').innerHTML = `<div class="panel"><b>${esc(cur.name)} isn't answering.</b><p class="muted" style="margin-top:6px">${esc(cur.error || '')}. Its server window on the PC is probably closed or still starting. If the PC restarted, it opens by itself once you sign in to Windows.</p></div>`;
+    return;
+  }
+  (PANES[cur.kind + ':' + tab] || PANES['generic:overview'])();
+}
+$('tabs').onclick = e=>{ const t = e.target.closest('[data-tab]'); if(t){ tab = t.dataset.tab; renderGame(); } };
+
+const statsHtml = list => `<div class="stats">${list.map(([v, l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+const PANES = {};
+
+/* ----- Driftline ----- */
+PANES['driftline:overview'] = ()=>{
+  const o = cur.overview, td = o.today || { bytes_out:0, requests:0 };
+  $('pane').innerHTML = statsHtml([
+    [n(o.players), 'accounts'], [n(o.online.length), 'online now'], [n(o.active_today), 'played in the last day'], [mb(td.bytes_out), `data today · ${n(td.requests)} requests`],
+    [o.email ? (o.email.mode ? `${o.email.sentToday}/${o.email.limit}` : 'Off') : '-', 'emails today' + (o.email && o.email.queued ? ` · ${o.email.queued} waiting` : '')],
+    [o.email ? n(o.email.linked) : '-', 'players with email'], [n(o.listings), 'market listings'], [o.fotd ? esc(o.fotd.name) : '-', 'Fish of the Day']]) + `
+    <div class="section">Online now</div>
+    <div class="panel">${o.online.length ? o.online.map(x=>`<div class="kv"><span><span class="dot"></span>&nbsp; ${esc(x.uid)}</span><b>${x.ago < 60 ? 'now' : Math.round(x.ago/60) + ' min'}</b></div>`).join('') : '<div class="muted">Nobody right now.</div>'}</div>
+    <div class="section">Server</div>
+    <div class="panel">
+      <div class="kv"><span>Public link</span><b style="font-size:12px;word-break:break-all;text-align:right">${esc(o.link || '-')}</b></div>
+      <div class="actions" style="margin-top:12px">
+        <button class="btn small" id="d-backup">Back up now</button>
+        <button class="btn small" id="d-daily">Send Daily Catch</button>
+        <button class="btn small bad" id="d-restart" style="grid-column:span 2">Restart game server</button>
+      </div>
+      <p class="muted" style="margin-top:10px">Restart takes about 10 seconds. Players see "servers offline" briefly, then reconnect by themselves.</p>
+    </div>`;
+  $('d-backup').onclick = async ()=>{ try{ await gapi('backup', {}); toast('Backed up'); }catch(e){ toast(e.message); } };
+  $('d-daily').onclick = async ()=>{ if(!confirm('Send today\'s Daily Catch to every mailbox again (and email it to players who turned it on)?')) return; try{ await gapi('daily-now', {}); toast('Daily Catch sent'); }catch(e){ toast(e.message); } };
+  $('d-restart').onclick = async ()=>{ if(!confirm('Restart the Driftline game server now?')) return; try{ await gapi('restart', {}); toast('Restarting… back in about 10 seconds'); setTimeout(()=>loadHome(true), 12000); }catch(e){ toast(e.message); } };
+};
+PANES['driftline:players'] = async ()=>{
+  $('pane').innerHTML = `<div class="row" style="margin-bottom:10px"><input class="grow" id="p-q" placeholder="Search username" autocapitalize="off"><button class="btn" id="p-go">Search</button></div><div class="list" id="p-list"><div class="empty">Loading…</div></div>`;
+  const load = async ()=>{
+    try{
+      const d = await gapi('players?q=' + encodeURIComponent($('p-q').value.trim()));
+      $('p-list').innerHTML = d.players.map(p=>`<div class="item">
+        <div class="item-top">${p.online ? '<span class="dot"></span>' : ''}<b>${esc(p.name)}</b><span class="sub">@${esc(p.uid)} · ${ago(p.updated)}</span></div>
+        <div class="tags"><span class="tag v">${n(Math.round(p.points))} pts</span><span class="tag">${n(p.coins)} coins</span><span class="tag">${n(p.fish)} fish</span>${p.crew ? `<span class="tag">${esc(p.crew)}</span>` : ''}<span class="tag ${p.email ? 'good' : ''}">${p.email ? 'email ✓' : 'no email'}</span></div>
+        <div class="actions"><button class="btn small" data-pin="${esc(p.uid)}">Reset PIN</button><button class="btn small" data-coins="${esc(p.uid)}">Give coins</button><button class="btn small bad" data-kick="${esc(p.uid)}" style="grid-column:span 2">Sign out on all devices</button></div>
+      </div>`).join('') || '<div class="empty">No players found.</div>';
+    }catch(e){ $('p-list').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  };
+  $('p-go').onclick = load; $('p-q').onkeydown = e=>{ if(e.key === 'Enter') load(); };
+  $('p-list').onclick = async e=>{
+    const b = e.target.closest('button'); if(!b) return;
+    try{
+      if(b.dataset.pin){ const pin = prompt(`New 6-digit PIN for ${b.dataset.pin}:`); if(!pin) return; await gapi(`players/${encodeURIComponent(b.dataset.pin)}/pin`, { pin }); toast('PIN changed. Tell them the new PIN.'); }
+      if(b.dataset.coins){ const amount = prompt(`How many Chum Coins for ${b.dataset.coins}? (negative takes away)`); if(!amount) return; await gapi(`players/${encodeURIComponent(b.dataset.coins)}/coins`, { amount }); toast('Done'); load(); }
+      if(b.dataset.kick){ if(!confirm(`Sign ${b.dataset.kick} out on every device?`)) return; await gapi(`players/${encodeURIComponent(b.dataset.kick)}/signout`, {}); toast('Signed out'); }
+    }catch(err){ toast(err.message); }
+  };
+  load();
+};
+PANES['driftline:announce'] = ()=>{
+  const o = cur.overview;
+  $('pane').innerHTML = `<div class="panel">
+    <input id="a-title" maxlength="120" placeholder="Title, e.g. Double points weekend!">
+    <textarea id="a-body" style="margin-top:10px" placeholder="Message. Leave a blank line between paragraphs. **bold** works, and lines starting with - become bullets."></textarea>
+    <label class="check"><input type="checkbox" id="a-email" checked> Also email players who turned on news</label>
+    <button class="btn pri wide" id="a-send">Send to every player</button>
+    <p class="muted" style="margin-top:10px">It lands in every player's Mailbox and flies in next time they open Driftline.</p></div>
+    <div class="section">Sent</div>
+    <div class="panel">${(o.announcements || []).map(a=>`<div class="kv"><span>${esc(a.title)}</span><b>${ago(a.createdAt)}</b></div>`).join('') || '<div class="muted">Nothing yet.</div>'}</div>`;
+  $('a-send').onclick = async ()=>{
+    const title = $('a-title').value.trim(), body = $('a-body').value.trim();
+    if(!title || !body) return toast('Write a title and a message');
+    if(!confirm(`Send "${title}" to every player?`)) return;
+    try{ const d = await gapi('announce', { title, body, email: $('a-email').checked }); toast('Sent!' + (d.queued ? ` ${d.queued} emails going out` : '')); $('a-title').value = ''; $('a-body').value = ''; loadHome(true); }
+    catch(e){ toast(e.message); }
+  };
+};
+PANES['driftline:gifts'] = ()=>{
+  const o = cur.overview;
+  $('pane').innerHTML = `<div class="panel"><div class="row"><input class="grow" id="g-amt" type="number" inputmode="numeric" min="1" placeholder="Chum Coins"><button class="btn pri" id="g-make">Make code</button></div><div id="g-new" style="margin-top:10px"></div></div>
+    <div class="list">${(o.gifts || []).map(g=>`<div class="item"><div class="item-top"><b class="code">${esc(g.code)}</b><span class="sub">${n(g.amount)} coins · ${ago(g.createdAt)}</span></div>
+      <div class="tags" style="margin-bottom:0"><span class="tag ${g.redeemed ? '' : 'good'}">${g.redeemed ? 'used by ' + esc(g.redeemedBy) : 'not used yet'}</span>${g.redeemed ? '' : `<button class="btn small" data-copy="${esc(g.code)}">Copy</button>`}</div></div>`).join('')}</div>`;
+  $('g-make').onclick = async ()=>{
+    try{ const d = await gapi('gift', { amount: parseInt($('g-amt').value, 10) });
+      $('g-new').innerHTML = `<div class="row"><b class="code grow" style="font-size:20px">${esc(d.code)}</b><button class="btn small" data-copy="${esc(d.code)}">Copy</button></div>`; loadHome(true);
+    }catch(e){ toast(e.message); }
+  };
+  $('pane').onclick = e=>{ const c = e.target.closest('[data-copy]'); if(c){ navigator.clipboard.writeText(c.dataset.copy).then(()=>toast('Copied'), ()=>toast(c.dataset.copy)); } };
+};
+PANES['driftline:data'] = ()=>{
+  const t = (cur.overview.traffic || []).slice().reverse();
+  const max = Math.max(1, ...t.map(x=>x.bytes_out));
+  $('pane').innerHTML = `<div class="panel"><div class="muted">Sent to phones per day (last 14 days)</div>
+    <div class="bars">${t.map(x=>`<div><i style="height:${Math.max(3, x.bytes_out / max * 100)}%"></i><span>${x.day.slice(8)}</span></div>`).join('')}</div></div>
+    <div class="panel">${t.slice().reverse().map(x=>`<div class="kv"><span>${x.day}</span><b>${mb(x.bytes_out)} · ${n(x.requests)} req</b></div>`).join('') || '<div class="muted">Nothing yet.</div>'}</div>`;
+};
+
+/* ----- Tic-Tac-Toe³ ----- */
+const MODES = { 1:'Classic', 2:'Ultimate', 3:'Cubed³' };
+const who = b => `<span class="av" style="color:${esc(b.colour || '#fff')}">${esc(b.avatar || '❔')}</span>`;
+PANES['ttt:overview'] = ()=>{
+  const o = cur.overview;
+  const queued = Object.values(o.queue || {}).reduce((a, l)=>a + l.length, 0);
+  $('pane').innerHTML = statsHtml([[n(o.accounts), 'accounts'], [n(o.online.length), 'online now'], [n(o.live.length), 'live games'], [n(o.games_today), 'games today'],
+      [o.email_ready ? `${o.emails_sent}/${o.email_limit}` : 'Off', 'emails today'], [n(queued), 'waiting for a match']]) + `
+    <div class="section">Online now</div>
+    <div class="list">${o.online.map(u=>`<div class="item"><div class="item-top">${who(u)}<b>${esc(u.name)}</b><span class="sub">${u.in_game ? 'in a game' : 'in the lobby'}</span></div></div>`).join('') || '<div class="panel muted">Nobody right now.</div>'}</div>
+    ${(o.rooms || []).length ? `<div class="section">Friend rooms waiting</div><div class="panel">${o.rooms.map(r=>`<div class="kv"><span>${esc(r.host.name)} · ${esc(r.mode)}</span><b class="code">${esc(r.code)}</b></div>`).join('')}</div>` : ''}`;
+};
+PANES['ttt:users'] = ()=>{
+  $('pane').innerHTML = `<div class="row" style="margin-bottom:10px"><input class="grow" id="u-q" placeholder="Search name, email or id" autocapitalize="off"><button class="btn" id="u-go">Search</button></div><div class="list" id="u-list"><div class="empty">Loading…</div></div>`;
+  const load = async ()=>{
+    try{
+      const d = await gapi('users?q=' + encodeURIComponent($('u-q').value.trim()));
+      $('u-list').innerHTML = d.users.map(u=>`<div class="item">
+        <div class="item-top">${who(u)}<div class="grow" style="min-width:0"><b>${u.online ? '<span class="dot"></span> ' : ''}${esc(u.name)}</b><div class="sub" style="overflow:hidden;text-overflow:ellipsis">#${u.id} · ${esc(u.email)} · seen ${ago(u.last_seen)}</div></div></div>
+        <div class="tags">${u.banned ? `<span class="tag bad">banned${u.ban_reason ? ': ' + esc(u.ban_reason) : ''}</span>` : ''}${u.verified ? '' : '<span class="tag">not verified</span>'}
+          ${Object.entries(u.ratings || {}).map(([m, r])=>`<span class="tag v">${MODES[m] || m}: ${r.rating}${r.placed ? '' : ' (placing)'} · ${r.wins}-${r.losses}-${r.draws}</span>`).join('')}</div>
+        <div class="actions">
+          ${u.banned ? `<button class="btn small" data-unban="${u.id}">Unban</button>` : `<button class="btn small bad" data-ban="${u.id}">Ban</button>`}
+          <button class="btn small" data-rename="${u.id}">Rename</button>
+          <button class="btn small" data-rating="${u.id}">Set rating</button>
+          <button class="btn small" data-reset="${u.id}">Reset stats</button>
+          <button class="btn small bad" data-del="${u.id}" style="grid-column:span 2">Delete account</button>
+        </div></div>`).join('') || '<div class="empty">No users found.</div>';
+    }catch(e){ $('u-list').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  };
+  $('u-go').onclick = load; $('u-q').onkeydown = e=>{ if(e.key === 'Enter') load(); };
+  $('u-list').onclick = async e=>{
+    const b = e.target.closest('button'); if(!b) return;
+    const ds = b.dataset;
+    try{
+      if(ds.ban){ const reason = prompt('Reason for the ban (shown to them):', ''); if(reason === null) return; await gapi(`users/${ds.ban}/ban`, { reason }); toast('Banned'); }
+      else if(ds.unban){ await gapi(`users/${ds.unban}/unban`, {}); toast('Unbanned'); }
+      else if(ds.rename){ const name = prompt('New name (3 to 16 characters):'); if(!name) return; await gapi(`users/${ds.rename}/rename`, { name }); toast('Renamed'); }
+      else if(ds.rating){ const mode = prompt('Which mode? 1 = Classic, 2 = Ultimate, 3 = Cubed³', '3'); if(!mode) return; const rating = prompt('New rating:', '1000'); if(!rating) return; await gapi(`users/${ds.rating}/rating`, { mode:+mode, rating:+rating }); toast('Rating set'); }
+      else if(ds.reset){ if(!confirm('Reset all of this player\'s ratings and stats?')) return; await gapi(`users/${ds.reset}/reset_stats`, {}); toast('Stats reset'); }
+      else if(ds.del){ if(!confirm('Delete this account for good?')) return; if(!confirm('Really delete? This can\'t be undone.')) return; await gapi(`users/${ds.del}/delete`, {}); toast('Deleted'); }
+      load();
+    }catch(err){ toast(err.message); }
+  };
+  load();
+};
+PANES['ttt:live'] = ()=>{
+  const live = cur.overview.live || [];
+  $('pane').innerHTML = `<div class="list">${live.map(g=>`<div class="item">
+    <div class="item-top">${who(g.x)}<b>${esc(g.x.name)}</b><span class="sub">vs</span>${who(g.o)}<b>${esc(g.o.name)}</b></div>
+    <div class="tags"><span class="tag v">${esc(g.mode)}</span><span class="tag">${g.rated ? 'rated' : 'friendly'}</span><span class="tag">${g.moves} moves</span><span class="tag">${esc(g.turn)} to play · ${g.left}s</span>${g.code ? `<span class="tag code">${esc(g.code)}</span>` : ''}</div>
+    <button class="btn small bad" data-abort="${g.id}">Abort game</button></div>`).join('') || '<div class="panel muted">No games being played right now.</div>'}</div>`;
+  $('pane').onclick = async e=>{ const b = e.target.closest('[data-abort]'); if(!b) return; if(!confirm('Abort this game? Nobody wins.')) return; try{ await gapi(`games/${b.dataset.abort}/abort`, {}); toast('Aborted'); loadHome(true); }catch(err){ toast(err.message); } };
+};
+PANES['ttt:lb'] = ()=>{
+  $('pane').innerHTML = `<div class="row" style="margin-bottom:10px"><select id="lb-mode" class="grow">${Object.entries(MODES).map(([k, v])=>`<option value="${k}" ${k === '3' ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <select id="lb-period" class="grow"><option value="all">All time</option><option value="month">This month</option><option value="week">This week</option><option value="day">Today</option></select></div><div class="list" id="lb-list"></div>`;
+  const load = async ()=>{
+    try{ const d = await gapi(`leaderboard?mode=${$('lb-mode').value}&period=${$('lb-period').value}`);
+      $('lb-list').innerHTML = d.rows.map((r, i)=>`<div class="item"><div class="item-top"><b style="width:34px">#${i + 1}</b>${who(r)}<b class="grow">${esc(r.name)}</b><span class="tag v">${n(r.score ?? r.rating)}</span></div></div>`).join('') || '<div class="panel muted">Nobody on this board yet.</div>';
+    }catch(e){ $('lb-list').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  };
+  $('lb-mode').onchange = load; $('lb-period').onchange = load; load();
+};
+
+/* ----- any other game: show its numbers ----- */
+PANES['generic:overview'] = ()=>{
+  const o = cur.overview || {};
+  $('pane').innerHTML = statsHtml(Object.entries(o).filter(([k, v])=>['number','string'].includes(typeof v)).map(([k, v])=>[esc(typeof v === 'number' ? n(v) : v), esc(k)]));
+};
+
+/* ---------------- start ---------------- */
+(async ()=>{
+  setTimeout(()=>$('splash').classList.add('gone'), 1100);
+  try{ const me = await api('/auth/me'); if(me.authed) loadHome(); else show('login'); }catch(e){ show('login'); }
+  setInterval(()=>{ if(document.visibilityState === 'visible' && !$('home').classList.contains('hidden')) loadHome(true); }, 30000);
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'visible' && $('login').classList.contains('hidden')) loadHome(true); });
+})();
+</script>
+</body></html>

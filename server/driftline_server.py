@@ -2576,6 +2576,14 @@ def make_admin_app():
         except ApiError as e:
             return web.json_response({"ok": False, "error": e.message})
 
+    @r.post("/api/restart")
+    async def restart(request):
+        # run.py starts the game server again 5 seconds after it stops
+        flush_traffic()
+        log("Restart requested from the admin hub.")
+        asyncio.get_running_loop().call_later(0.6, os._exit, 0)
+        return web.json_response({"ok": True})
+
     @r.post("/api/daily-now")
     async def daily_now(request):
         make_daily_news()
