@@ -2,6 +2,71 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
+<script>
+/* =====================================================================
+   v4.2 SAFE SAVING
+   Some phones (seen on iPhone in the Gmail/Google app browser) refuse
+   to save anything more: "The quota has been exceeded." Every save in
+   Driftline then threw an error and stopped whatever the player was
+   doing halfway (bait used but no cast, buys not going through…).
+   This runs before the rest of the game and makes saving fail-safe:
+   1. if the phone says it's full, clear things the game can rebuild
+      (market cache, cast log, old mail copies) and try again;
+   2. if it's still full, keep the value in memory for this visit so the
+      game carries on normally (signed-in progress is on the server anyway);
+   3. send one report listing what's using the space.
+   ===================================================================== */
+(function(){
+  var LS;
+  try{ LS = window.localStorage; }catch(e){ return; }
+  if(!LS || !window.Storage) return;
+  var P = Storage.prototype, set0 = P.setItem, get0 = P.getItem, rem0 = P.removeItem;
+  var mem = {};           // key -> value kept in memory when the phone won't store it
+  var hasMem = false, reported = false;
+  // things the game can rebuild, cleared in this order until there's room
+  var PRUNE = ['driftline_market_cache', 'driftline_market_last_digest_prices', 'driftline_market_last_digest_pair',
+               'driftline_cast_log', 'driftline_mail_seen', 'driftline_mail_local'];
+  function usage(){
+    var out = [], total = 0;
+    try{ for(var i = 0; i < LS.length; i++){ var k = LS.key(i), n = (get0.call(LS, k) || '').length + k.length; total += n; out.push([k, n]); } }catch(e){}
+    out.sort(function(a, b){ return b[1] - a[1]; });
+    return { total: total, top: out.slice(0, 12) };
+  }
+  function report(key, err){
+    if(reported) return;
+    reported = true;
+    var u = usage();
+    var info = { msg: 'Phone storage full while saving ' + key + ' (' + Math.round(u.total / 1024) + ' KB used, ' + u.top.length + '+ keys)',
+                 stack: u.top.map(function(x){ return x[0] + ': ' + Math.round(x[1] / 1024) + ' KB'; }).join('\n') + '\n' + String(err && err.message || err) };
+    window.__driftlineStorageFull = info;
+    var tryReport = function(){ if(window.ErrorReport){ var e = new Error(info.msg); e.stack = info.stack; ErrorReport.report(e, 'storage-full'); } else setTimeout(tryReport, 1500); };
+    setTimeout(tryReport, 0);
+  }
+  P.setItem = function(k, v){
+    if(this !== LS) return set0.call(this, k, v);
+    k = String(k); v = String(v);
+    try{ set0.call(LS, k, v); if(hasMem) delete mem[k]; return; }
+    catch(err){
+      for(var i = 0; i < PRUNE.length; i++){
+        if(PRUNE[i] === k) continue;
+        try{ if(get0.call(LS, PRUNE[i]) === null) continue; rem0.call(LS, PRUNE[i]); }catch(e){}
+        try{ set0.call(LS, k, v); if(hasMem) delete mem[k]; report(k, err); return; }catch(e){}
+      }
+      mem[k] = v; hasMem = true;   // still no room: remember it for this visit instead of crashing
+      report(k, err);
+    }
+  };
+  P.getItem = function(k){
+    if(this === LS && hasMem && Object.prototype.hasOwnProperty.call(mem, String(k))) return mem[String(k)];
+    return get0.call(this, k);
+  };
+  P.removeItem = function(k){
+    if(this === LS && hasMem) delete mem[String(k)];
+    return rem0.call(this, k);
+  };
+})();
+
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
 <title>Driftline — Live Fishing Grounds</title>
 <meta name="description" content="Your real coastline, turned into a fishing game. 1,500+ fish, real GPS hotspots, and a live player market. Free to play.">
@@ -3380,7 +3445,7 @@
   <button class="btn btn-primary" id="replay-tutorial-btn" style="margin:0 20px 24px; width:calc(100% - 40px);">🎓 Replay Tutorial</button>
   <button class="btn btn-ghost" id="settings-stock-report-btn" style="margin:0 20px 24px; width:calc(100% - 40px);">📊 Stock Report</button>
   <button class="btn btn-ghost hidden" id="admin-gift-codes-btn" style="margin:0 20px 24px; width:calc(100% - 40px);">🎁 Gift Codes (Admin)</button>
-  <button class="btn btn-ghost" id="settings-version-btn" style="margin:0 20px 24px; width:calc(100% - 40px);">ℹ️ What's New in Version 4.1</button>
+  <button class="btn btn-ghost" id="settings-version-btn" style="margin:0 20px 24px; width:calc(100% - 40px);">ℹ️ What's New in Version 4.2</button>
   <a class="btn btn-ghost" href="privacy.html" style="display:block; margin:0 20px 24px; width:calc(100% - 40px); text-align:center; box-sizing:border-box;">🔒 Privacy Policy</a>
   <div class="settings-scode"><span class="scode-mini" aria-hidden="true"></span>Powered by SCODE</div>
 </div>
@@ -5534,6 +5599,13 @@ async function collectGoldTrap(){
       applyServerCoinsSpent(r.coinsSpent);
     }catch(e){
       goldCollectBusy = false;
+      if(/have a gold pot out/i.test(e.message || '')){
+        // this device had an old copy of a pot that was already collected (or removed) on another device
+        goldTrap = null; saveGoldTrap(); updateGoldChip(); renderGoldTrapMarker();
+        try{ closeGoldOverlay(); }catch(_){}
+        showToast('That gold pot was already collected on another device.');
+        return;
+      }
       showToast(e.message || 'Couldn\u2019t reach the server \u2014 try again in a moment.');
       return;
     }
@@ -6010,11 +6082,11 @@ function isDriftlineAdmin(){
 // bumped by hand each update (+0.1 for a major change, +0.01 for a small
 // fix). Shown automatically the first time a player loads a new version,
 // and re-showable anytime from the bottom of Settings.
-const GAME_VERSION = '4.1';
+const GAME_VERSION = '4.2';
 const GAME_VERSION_CHANGELOG = [
-  'Fixed: on some phones the game froze right as you caught a fish, and you had to refresh. Your catch now always shows up',
-  'Sounds and vibration can no longer get in the way of a catch',
-  'If something ever goes wrong on your phone, Driftline now quietly lets us know (just the error, never your location) so we can fix it fast'
+  'Fixed: on phones whose storage for Driftline was full, casting, buying, finding your location and lots more stopped halfway. Driftline now makes room by itself and keeps working',
+  'Fixed: a gold pot could show as ready on one device after it was already collected on another',
+  'Fixed: the game could freeze right as you caught a fish. Your catch now always shows up'
 ];
 function checkVersionPopup(){
   const lastSeen = localStorage.getItem('driftline_last_version');
