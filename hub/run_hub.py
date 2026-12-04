@@ -85,15 +85,18 @@ def run_tunnel():
     if not exe:
         say("!! Couldn't find cloudflared.exe (it's normally in tictactoe3\\server). The hub still works on this PC at http://127.0.0.1:%d" % PORT)
         return
+    say(f"Using {exe}")
     while not stop.is_set():
         say("Starting the hub's private Cloudflare link…")
         p = subprocess.Popen([exe, "tunnel", "--no-autoupdate", "--url", f"http://localhost:{PORT}"],
-                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", bufsize=1)
         TUNNEL["proc"], TUNNEL["url"] = p, None
         published = False
+        tail = []
         for line in p.stdout:
             if stop.is_set():
                 break
+            tail = (tail + [line.strip()])[-6:]
             m = URL_RE.search(line)
             if m and not published:
                 published = True
@@ -102,6 +105,10 @@ def run_tunnel():
         if stop.is_set():
             p.terminate()
             return
+        if not published:
+            say(f"Cloudflare quit (code {p.wait()}). Its last words:")
+            for t in tail:
+                print("   cloudflared: " + t[:220], flush=True)
         say("Hub link stopped. Restarting in 10 s (a new link will be emailed)…")
         time.sleep(10)
 
