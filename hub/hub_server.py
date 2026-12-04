@@ -13,7 +13,7 @@ from aiohttp import web, ClientSession, ClientTimeout, CookieJar
 
 import hub_mail
 
-VERSION = "1.0"
+VERSION = "1.1"
 HERE = os.path.dirname(os.path.abspath(__file__))
 P = lambda *a: os.path.join(HERE, *a)
 START = time.time()

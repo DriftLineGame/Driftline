@@ -119,6 +119,12 @@ textarea{resize:vertical; min-height:110px; line-height:1.45;}
 #toast.show{opacity:1; transform:translate(-50%, 0);}
 .foot{text-align:center; margin-top:26px; font-size:12px; font-weight:800;}
 .empty{text-align:center; color:var(--dim); padding:20px 10px; font-size:14px;}
+
+#dlg{position:fixed; inset:0; z-index:70; background:rgba(5,3,15,.7); display:flex; align-items:flex-end; justify-content:center; padding:16px 16px calc(var(--safe-b) + 16px); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);}
+#dlg .box{width:100%; max-width:480px; background:var(--card); border:1px solid var(--line); border-radius:24px; padding:18px; animation:up .22s ease-out;}
+#dlg p{font-size:16px; font-weight:700; line-height:1.4; margin-bottom:14px;}
+#dlg input{margin-bottom:14px;}
+@keyframes up{from{transform:translateY(30px); opacity:0}}
 </style>
 </head>
 <body>
@@ -174,6 +180,7 @@ textarea{resize:vertical; min-height:110px; line-height:1.45;}
   </section>
 </div>
 <div id="toast"></div>
+<div id="dlg" class="hidden"><div class="box"><p id="dlg-msg"></p><input id="dlg-in" class="hidden" autocapitalize="off"><div class="actions"><button class="btn" id="dlg-no">Cancel</button><button class="btn pri" id="dlg-yes">OK</button></div></div></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -198,6 +205,23 @@ async function api(path, data, method){
   return d;
 }
 const gapi = (path, data, method) => api(`/g/${cur.id}/api/${path}`, data, method);
+
+
+/* in-page dialogs: in-app browsers (Gmail, Instagram…) silently block confirm() and prompt() */
+function dialog(msg, input, def){
+  return new Promise(res=>{
+    $('dlg-msg').textContent = msg;
+    $('dlg-in').classList.toggle('hidden', !input); $('dlg-in').value = def ?? '';
+    $('dlg').classList.remove('hidden');
+    if(input) setTimeout(()=>$('dlg-in').focus(), 80);
+    const done = v=>{ $('dlg').classList.add('hidden'); $('dlg-yes').onclick = $('dlg-no').onclick = $('dlg-in').onkeydown = null; res(v); };
+    $('dlg-yes').onclick = ()=>done(input ? $('dlg-in').value : true);
+    $('dlg-no').onclick = ()=>done(input ? null : false);
+    $('dlg-in').onkeydown = e=>{ if(e.key === 'Enter') $('dlg-yes').click(); };
+  });
+}
+const confirmBox = m=>dialog(m, false);
+const promptBox = (m, d)=>dialog(m, true, d);
 
 /* ---------------- sign in ---------------- */
 $('pw-go').onclick = async ()=>{
@@ -233,6 +257,7 @@ async function loadHome(quiet){
     show(cur ? 'game' : 'home');
     renderHome();
     if(cur){ const g = status.games.find(x=>x.id === cur.id); if(g){ cur = g; renderGame(); } }
+    if(!quiet) toast('Up to date · ' + new Date().toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }));
   }catch(e){ if(!quiet && e.message !== 'Please sign in') toast(e.message); }
   b.classList.remove('spin');
 }
@@ -272,7 +297,7 @@ document.addEventListener('click', async e=>{
   const a = e.target.closest('[data-act]');
   if(!a) return;
   if(a.dataset.act === 'signout'){ await api('/auth/logout', {}); show('login'); }
-  if(a.dataset.act === 'everywhere'){ if(!confirm('Sign out every phone and computer? Each will need the password and an email code again.')) return; await api('/auth/logout', { everywhere:true }); show('login'); }
+  if(a.dataset.act === 'everywhere'){ if(!await confirmBox('Sign out every phone and computer? Each will need the password and an email code again.')) return; await api('/auth/logout', { everywhere:true }); show('login'); }
 });
 $('refresh').onclick = ()=>loadHome();
 $('back').onclick = ()=>{ cur = null; show('home'); loadHome(true); };
@@ -321,8 +346,8 @@ PANES['driftline:overview'] = ()=>{
       <p class="muted" style="margin-top:10px">Restart takes about 10 seconds. Players see "servers offline" briefly, then reconnect by themselves.</p>
     </div>`;
   $('d-backup').onclick = async ()=>{ try{ await gapi('backup', {}); toast('Backed up'); }catch(e){ toast(e.message); } };
-  $('d-daily').onclick = async ()=>{ if(!confirm('Send today\'s Daily Catch to every mailbox again (and email it to players who turned it on)?')) return; try{ await gapi('daily-now', {}); toast('Daily Catch sent'); }catch(e){ toast(e.message); } };
-  $('d-restart').onclick = async ()=>{ if(!confirm('Restart the Driftline game server now?')) return; try{ await gapi('restart', {}); toast('Restarting… back in about 10 seconds'); setTimeout(()=>loadHome(true), 12000); }catch(e){ toast(e.message); } };
+  $('d-daily').onclick = async ()=>{ if(!await confirmBox('Send today\'s Daily Catch to every mailbox again (and email it to players who turned it on)?')) return; try{ await gapi('daily-now', {}); toast('Daily Catch sent'); }catch(e){ toast(e.message); } };
+  $('d-restart').onclick = async ()=>{ if(!await confirmBox('Restart the Driftline game server now?')) return; try{ await gapi('restart', {}); toast('Restarting… back in about 10 seconds'); setTimeout(()=>loadHome(true), 12000); }catch(e){ toast(e.message); } };
 };
 PANES['driftline:players'] = async ()=>{
   $('pane').innerHTML = `<div class="row" style="margin-bottom:10px"><input class="grow" id="p-q" placeholder="Search username" autocapitalize="off"><button class="btn" id="p-go">Search</button></div><div class="list" id="p-list"><div class="empty">Loading…</div></div>`;
@@ -340,9 +365,9 @@ PANES['driftline:players'] = async ()=>{
   $('p-list').onclick = async e=>{
     const b = e.target.closest('button'); if(!b) return;
     try{
-      if(b.dataset.pin){ const pin = prompt(`New 6-digit PIN for ${b.dataset.pin}:`); if(!pin) return; await gapi(`players/${encodeURIComponent(b.dataset.pin)}/pin`, { pin }); toast('PIN changed. Tell them the new PIN.'); }
-      if(b.dataset.coins){ const amount = prompt(`How many Chum Coins for ${b.dataset.coins}? (negative takes away)`); if(!amount) return; await gapi(`players/${encodeURIComponent(b.dataset.coins)}/coins`, { amount }); toast('Done'); load(); }
-      if(b.dataset.kick){ if(!confirm(`Sign ${b.dataset.kick} out on every device?`)) return; await gapi(`players/${encodeURIComponent(b.dataset.kick)}/signout`, {}); toast('Signed out'); }
+      if(b.dataset.pin){ const pin = await promptBox(`New 6-digit PIN for ${b.dataset.pin}:`); if(!pin) return; await gapi(`players/${encodeURIComponent(b.dataset.pin)}/pin`, { pin }); toast('PIN changed. Tell them the new PIN.'); }
+      if(b.dataset.coins){ const amount = await promptBox(`How many Chum Coins for ${b.dataset.coins}? (negative takes away)`); if(!amount) return; await gapi(`players/${encodeURIComponent(b.dataset.coins)}/coins`, { amount }); toast('Done'); load(); }
+      if(b.dataset.kick){ if(!await confirmBox(`Sign ${b.dataset.kick} out on every device?`)) return; await gapi(`players/${encodeURIComponent(b.dataset.kick)}/signout`, {}); toast('Signed out'); }
     }catch(err){ toast(err.message); }
   };
   load();
@@ -360,7 +385,7 @@ PANES['driftline:announce'] = ()=>{
   $('a-send').onclick = async ()=>{
     const title = $('a-title').value.trim(), body = $('a-body').value.trim();
     if(!title || !body) return toast('Write a title and a message');
-    if(!confirm(`Send "${title}" to every player?`)) return;
+    if(!await confirmBox(`Send "${title}" to every player?`)) return;
     try{ const d = await gapi('announce', { title, body, email: $('a-email').checked }); toast('Sent!' + (d.queued ? ` ${d.queued} emails going out` : '')); $('a-title').value = ''; $('a-body').value = ''; loadHome(true); }
     catch(e){ toast(e.message); }
   };
@@ -420,12 +445,12 @@ PANES['ttt:users'] = ()=>{
     const b = e.target.closest('button'); if(!b) return;
     const ds = b.dataset;
     try{
-      if(ds.ban){ const reason = prompt('Reason for the ban (shown to them):', ''); if(reason === null) return; await gapi(`users/${ds.ban}/ban`, { reason }); toast('Banned'); }
+      if(ds.ban){ const reason = await promptBox('Reason for the ban (shown to them):', ''); if(reason === null) return; await gapi(`users/${ds.ban}/ban`, { reason }); toast('Banned'); }
       else if(ds.unban){ await gapi(`users/${ds.unban}/unban`, {}); toast('Unbanned'); }
-      else if(ds.rename){ const name = prompt('New name (3 to 16 characters):'); if(!name) return; await gapi(`users/${ds.rename}/rename`, { name }); toast('Renamed'); }
-      else if(ds.rating){ const mode = prompt('Which mode? 1 = Classic, 2 = Ultimate, 3 = Cubed³', '3'); if(!mode) return; const rating = prompt('New rating:', '1000'); if(!rating) return; await gapi(`users/${ds.rating}/rating`, { mode:+mode, rating:+rating }); toast('Rating set'); }
-      else if(ds.reset){ if(!confirm('Reset all of this player\'s ratings and stats?')) return; await gapi(`users/${ds.reset}/reset_stats`, {}); toast('Stats reset'); }
-      else if(ds.del){ if(!confirm('Delete this account for good?')) return; if(!confirm('Really delete? This can\'t be undone.')) return; await gapi(`users/${ds.del}/delete`, {}); toast('Deleted'); }
+      else if(ds.rename){ const name = await promptBox('New name (3 to 16 characters):'); if(!name) return; await gapi(`users/${ds.rename}/rename`, { name }); toast('Renamed'); }
+      else if(ds.rating){ const mode = await promptBox('Which mode? 1 = Classic, 2 = Ultimate, 3 = Cubed³', '3'); if(!mode) return; const rating = await promptBox('New rating:', '1000'); if(!rating) return; await gapi(`users/${ds.rating}/rating`, { mode:+mode, rating:+rating }); toast('Rating set'); }
+      else if(ds.reset){ if(!await confirmBox('Reset all of this player\'s ratings and stats?')) return; await gapi(`users/${ds.reset}/reset_stats`, {}); toast('Stats reset'); }
+      else if(ds.del){ if(!await confirmBox('Delete this account for good?')) return; if(!await confirmBox('Really delete? This can\'t be undone.')) return; await gapi(`users/${ds.del}/delete`, {}); toast('Deleted'); }
       load();
     }catch(err){ toast(err.message); }
   };
@@ -437,7 +462,7 @@ PANES['ttt:live'] = ()=>{
     <div class="item-top">${who(g.x)}<b>${esc(g.x.name)}</b><span class="sub">vs</span>${who(g.o)}<b>${esc(g.o.name)}</b></div>
     <div class="tags"><span class="tag v">${esc(g.mode)}</span><span class="tag">${g.rated ? 'rated' : 'friendly'}</span><span class="tag">${g.moves} moves</span><span class="tag">${esc(g.turn)} to play · ${g.left}s</span>${g.code ? `<span class="tag code">${esc(g.code)}</span>` : ''}</div>
     <button class="btn small bad" data-abort="${g.id}">Abort game</button></div>`).join('') || '<div class="panel muted">No games being played right now.</div>'}</div>`;
-  $('pane').onclick = async e=>{ const b = e.target.closest('[data-abort]'); if(!b) return; if(!confirm('Abort this game? Nobody wins.')) return; try{ await gapi(`games/${b.dataset.abort}/abort`, {}); toast('Aborted'); loadHome(true); }catch(err){ toast(err.message); } };
+  $('pane').onclick = async e=>{ const b = e.target.closest('[data-abort]'); if(!b) return; if(!await confirmBox('Abort this game? Nobody wins.')) return; try{ await gapi(`games/${b.dataset.abort}/abort`, {}); toast('Aborted'); loadHome(true); }catch(err){ toast(err.message); } };
 };
 PANES['ttt:lb'] = ()=>{
   $('pane').innerHTML = `<div class="row" style="margin-bottom:10px"><select id="lb-mode" class="grow">${Object.entries(MODES).map(([k, v])=>`<option value="${k}" ${k === '3' ? 'selected' : ''}>${v}</option>`).join('')}</select>
