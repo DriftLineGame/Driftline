@@ -14,7 +14,7 @@ from collections import defaultdict
 
 from aiohttp import web, ClientSession, ClientTimeout
 
-VERSION = "4.0"
+VERSION = "4.1"
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, ".."))
 P = lambda *a: os.path.join(HERE, *a)
@@ -112,6 +112,7 @@ CREATE INDEX IF NOT EXISTS idx_docks_cell ON docks(cell);
 CREATE TABLE IF NOT EXISTS spots(dockId TEXT PRIMARY KEY, crew TEXT, strength INTEGER NOT NULL DEFAULT 0, updatedAt INTEGER NOT NULL, lastByUid TEXT);
 CREATE TABLE IF NOT EXISTS raids(id TEXT PRIMARY KEY, dockId TEXT NOT NULL, win INTEGER NOT NULL, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS traffic(day TEXT PRIMARY KEY, bytes_out INTEGER NOT NULL DEFAULT 0, bytes_in INTEGER NOT NULL DEFAULT 0, requests INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS client_errors(id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, uid TEXT, ip TEXT, ver TEXT, place TEXT, msg TEXT, stack TEXT, ua TEXT);
 """)
 
 
@@ -2285,8 +2286,30 @@ def flush_traffic():
         TRAFFIC["in"] = 0
 
 
+# ---------------- errors on players' phones (v4.1) ----------------
+CLIENT_ERR_HITS = {}
+
+
+def api_client_error(c):
+    """The game sends its JavaScript errors here so bugs that only happen on real phones show up in the log and the hub."""
+    ip, t = c["ip"], time.time()
+    hits = [x for x in CLIENT_ERR_HITS.get(ip, []) if x > t - 3600]
+    if len(hits) >= 20:
+        return {"ok": True}
+    CLIENT_ERR_HITS[ip] = hits + [t]
+    b = c["body"]
+    clip = lambda k, n: str(b.get(k) or "")[:n]
+    msg, place = clip("msg", 300), clip("where", 60)
+    db.execute("INSERT INTO client_errors(ts, uid, ip, ver, place, msg, stack, ua) VALUES(?,?,?,?,?,?,?,?)",
+               (now(), c["uid"], ip, clip("ver", 12), place, msg, clip("stack", 1500), clip("ua", 200)))
+    db.execute("DELETE FROM client_errors WHERE id <= (SELECT MAX(id) FROM client_errors) - 500")
+    log(f"!! Game error on {c['uid'] or 'a guest'}'s phone ({place or 'page'}): {msg}")
+    return {"ok": True}
+
+
 # (method, path) -> (handler(ctx), needs_auth)
 ROUTES = {
+    ("POST", "/api/client-error"): (api_client_error, False),
     ("GET", "/api/health"): (lambda c: {"ok": True, "version": VERSION, "time": now(), "online": sum(1 for v in LAST_SEEN.values() if now() - v < 600000),
                                        "email": bool(email_mode()), "fotd": fish_of_the_day()}, False),
     ("POST", "/api/signup/code"): (lambda c: api_signup_code(c["body"], c["ip"]), False),
@@ -2552,6 +2575,7 @@ def make_admin_app():
                       "linked": q1("SELECT COUNT(*) c FROM player_email WHERE verifiedAt IS NOT NULL")["c"],
                       "failedToday": q1("SELECT COUNT(*) c FROM email_log WHERE ok=0 AND ts>?", now() - 86400000)["c"]},
             "fotd": fish_of_the_day(),
+            "client_errors": [dict(x) for x in q("SELECT ts, uid, ver, place, msg, ua FROM client_errors ORDER BY id DESC LIMIT 15")],
             "announcements": [{"id": m["id"], "title": m["title"], "createdAt": m["createdAt"]} for m in q("SELECT * FROM mail WHERE kind='announce' ORDER BY createdAt DESC LIMIT 10")],
         })
 

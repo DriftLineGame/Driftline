@@ -323,6 +323,8 @@ function renderGame(){
 }
 $('tabs').onclick = e=>{ const t = e.target.closest('[data-tab]'); if(t){ tab = t.dataset.tab; renderGame(); } };
 
+function phoneName(ua){ ua = ua || ''; const app = /GSA\/|Gmail/.test(ua) ? ' (Gmail/Google app)' : /Instagram/.test(ua) ? ' (Instagram)' : /FBAN|FBAV/.test(ua) ? ' (Facebook)' : /CriOS/.test(ua) ? ' (Chrome)' : '';
+  return (/iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'unknown') + app; }
 const statsHtml = list => `<div class="stats">${list.map(([v, l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
 const PANES = {};
 
@@ -335,6 +337,8 @@ PANES['driftline:overview'] = ()=>{
     [o.email ? n(o.email.linked) : '-', 'players with email'], [n(o.listings), 'market listings'], [o.fotd ? esc(o.fotd.name) : '-', 'Fish of the Day']]) + `
     <div class="section">Online now</div>
     <div class="panel">${o.online.length ? o.online.map(x=>`<div class="kv"><span><span class="dot"></span>&nbsp; ${esc(x.uid)}</span><b>${x.ago < 60 ? 'now' : Math.round(x.ago/60) + ' min'}</b></div>`).join('') : '<div class="muted">Nobody right now.</div>'}</div>
+    <div class="section">Problems on players' phones</div>
+    <div class="panel">${(o.client_errors || []).length ? o.client_errors.slice(0, 8).map(x=>`<div class="kv" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px"><b style="font-size:13px;overflow-wrap:anywhere">${esc(x.msg)}</b><span class="muted" style="white-space:nowrap">${ago(x.ts)}</span></div><div class="muted" style="font-size:12px;margin-top:3px">${esc(x.place)} · v${esc(x.ver)} · ${esc(x.uid || 'guest')} · ${esc(phoneName(x.ua))}</div></div>`).join('') : '<div class="muted">None reported. 🎉</div>'}</div>
     <div class="section">Server</div>
     <div class="panel">
       <div class="kv"><span>Public link</span><b style="font-size:12px;word-break:break-all;text-align:right">${esc(o.link || '-')}</b></div>

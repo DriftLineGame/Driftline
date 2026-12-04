@@ -3380,7 +3380,7 @@
   <button class="btn btn-primary" id="replay-tutorial-btn" style="margin:0 20px 24px; width:calc(100% - 40px);">🎓 Replay Tutorial</button>
   <button class="btn btn-ghost" id="settings-stock-report-btn" style="margin:0 20px 24px; width:calc(100% - 40px);">📊 Stock Report</button>
   <button class="btn btn-ghost hidden" id="admin-gift-codes-btn" style="margin:0 20px 24px; width:calc(100% - 40px);">🎁 Gift Codes (Admin)</button>
-  <button class="btn btn-ghost" id="settings-version-btn" style="margin:0 20px 24px; width:calc(100% - 40px);">ℹ️ What's New in Version 4.0</button>
+  <button class="btn btn-ghost" id="settings-version-btn" style="margin:0 20px 24px; width:calc(100% - 40px);">ℹ️ What's New in Version 4.1</button>
   <a class="btn btn-ghost" href="privacy.html" style="display:block; margin:0 20px 24px; width:calc(100% - 40px); text-align:center; box-sizing:border-box;">🔒 Privacy Policy</a>
   <div class="settings-scode"><span class="scode-mini" aria-hidden="true"></span>Powered by SCODE</div>
 </div>
@@ -4727,10 +4727,13 @@ function ensureAudioCtx(){
     if(!Ctx) return null;
     audioCtx = new Ctx();
   }
-  if(audioCtx.state === 'suspended') audioCtx.resume();
+  if(audioCtx.state === 'suspended' || audioCtx.state === 'interrupted'){ try{ const p = audioCtx.resume(); if(p && p.catch) p.catch(()=>{}); }catch(e){} }
   return audioCtx;
 }
 function playTone(freq, startTime, duration, type, peak){
+  try{ playToneRaw(freq, startTime, duration, type, peak); }catch(e){}
+}
+function playToneRaw(freq, startTime, duration, type, peak){
   const ctx = ensureAudioCtx();
   if(!ctx) return;
   const osc = ctx.createOscillator();
@@ -5709,16 +5712,17 @@ function revealResult(fishEl){
     icon.style.background = tier.hex+'26';
     icon.style.color = tier.hex;
     icon.classList.add('portrait');
-    icon.innerHTML = '<span class="pulse-ring"></span>' + fishImg(fish, tier.key, 'result-fish', 240, 130);
+    try{ icon.innerHTML = '<span class="pulse-ring"></span>' + fishImg(fish, tier.key, 'result-fish', 240, 130); }
+    catch(e){ icon.classList.remove('portrait'); icon.innerHTML = '<span class="pulse-ring"></span>'; ErrorReport.report(e, 'catch-picture'); }
     title.textContent = fish;
     const isFeaturedCatch = hotspot && hotspot.featuredFish === fish;
     sub.textContent = isFeaturedCatch ? 'This hole\u2019s featured fish \u2014 5x points!' : pendingResult.fotd ? 'Today\u2019s Fish of the Day! Added to your bag.' : 'Added to your bag.';
     tierEl.innerHTML = `<span class="tier-tag" style="background:${tier.hex}22;color:${tier.hex}">${tier.label}</span>`;
-    addToBag(fish, tier.key, isFeaturedCatch ? 5 : 1);
-    playCatchSound(tier.key);
-    hapticBuzz(tier.key);
+    try{ addToBag(fish, tier.key, isFeaturedCatch ? 5 : 1); }catch(e){ ErrorReport.report(e, 'catch-bag'); }
+    try{ playCatchSound(tier.key); }catch(e){ ErrorReport.report(e, 'catch-sound'); }
+    try{ hapticBuzz(tier.key); }catch(e){}
     if(isFeaturedCatch){
-      depleteHotspot(hotspot);
+      try{ depleteHotspot(hotspot); }catch(e){ ErrorReport.report(e, 'catch-hotspot'); }
     }
   } else {
     if(pendingResult.lostAtReel){
@@ -5744,8 +5748,9 @@ function revealResult(fishEl){
       sub.textContent = 'Try another spot, or the same one again \u2014 the tide can turn fast.';
     }
     tierEl.innerHTML = '';
-    playMissSound();
+    try{ playMissSound(); }catch(e){ ErrorReport.report(e, 'miss-sound'); }
   }
+  card.dataset.revealedFor = String(castWatchId);
   setTimeout(()=> card.classList.add('show'), 200);
 
   if(fishEl){
@@ -6005,17 +6010,11 @@ function isDriftlineAdmin(){
 // bumped by hand each update (+0.1 for a major change, +0.01 for a small
 // fix). Shown automatically the first time a player loads a new version,
 // and re-showable anytime from the bottom of Settings.
-const GAME_VERSION = '4.0';
+const GAME_VERSION = '4.1';
 const GAME_VERSION_CHANGELOG = [
-  'Your new Mailbox (the envelope at the top): stock reports, updates, sales, battle results, raid rewards and news land there instead of popping up, so you get to fishing faster',
-  'A new hands-on tutorial: make your first cast, check your bag, find docks and save your progress in about a minute',
-  'Fish of the Day: one fish each day gets an extra 5% chance on every catch. Look for it at the top of the map',
-  'Email on your account: new accounts confirm an email, and existing players can add one for 50 Chum Coins',
-  'Forgot your PIN? Reset it yourself with a code sent to your email',
-  'Pick exactly which emails you get in Account: news, the Daily Catch, your Weekly Recap and alerts. Every email has an unsubscribe link',
-  'Daily Catch and Weekly Recap reports, plus alerts when a friend challenges you or your fish sells',
-  'Coming back? If your phone already lets Driftline use your location, the game opens straight to the map',
-  'Share Driftline now lives in Settings'
+  'Fixed: on some phones the game froze right as you caught a fish, and you had to refresh. Your catch now always shows up',
+  'Sounds and vibration can no longer get in the way of a catch',
+  'If something ever goes wrong on your phone, Driftline now quietly lets us know (just the error, never your location) so we can fix it fast'
 ];
 function checkVersionPopup(){
   const lastSeen = localStorage.getItem('driftline_last_version');
@@ -9558,12 +9557,27 @@ var FishScene = (function(){
       shake: 0, flash: 0, flashColor:'#fff'
     };
     cancelAnimationFrame(raf);
+    let errors = 0;
     const loop = (now)=>{
       if(!S || S.id !== id) return;
-      frame(now);
+      try{ frame(now); errors = 0; }
+      catch(e){
+        // v4.1: a drawing error used to stop this loop for good, freezing the
+        // picture before the catch card appeared. Now: report it, show the
+        // result anyway, and keep animating if the next frames are fine.
+        if(typeof ErrorReport !== 'undefined') ErrorReport.report(e, 'cast-scene');
+        revealNow();
+        if(++errors >= 3) return;
+      }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
+  }
+  function revealNow(){
+    if(!S || S.revealed) return;
+    S.revealed = true;
+    try{ if(S.onReveal) S.onReveal(); }
+    catch(e){ if(typeof ErrorReport !== 'undefined') ErrorReport.report(e, 'catch-card'); forceShowResultCard(); }
   }
   function stop(){ cancelAnimationFrame(raf); S = null; }
   function skip(){
@@ -9852,9 +9866,8 @@ var FishScene = (function(){
         S.shake = 6 + S.ti*3;
         S.flash = .55 + S.ti*.06; S.flashColor = tierMeta(S.tierKey).hex;
         burst(lureS.x, lureS.y, '#ffffff', 16 + S.ti*6);
-        if('vibrate' in navigator) navigator.vibrate(30 + S.ti*12);
-        playTone(880, 0, .09, 'square', .06);
-        playTone(440, .06, .12, 'triangle', .07);
+        try{ if('vibrate' in navigator) navigator.vibrate(30 + S.ti*12); }catch(e){}
+        try{ playTone(880, 0, .09, 'square', .06); playTone(440, .06, .12, 'triangle', .07); }catch(e){}
       }
       if(t >= T.approach && t < T.lift){
         // shockwave ring at the bite
@@ -9962,10 +9975,7 @@ var FishScene = (function(){
     // status text
     updateStatus(t);
 
-    if(!S.revealed && t >= T.reveal){
-      S.revealed = true;
-      if(S.onReveal) S.onReveal();
-    }
+    if(!S.revealed && t >= T.reveal) revealNow();
   }
 
   function updateStatus(t){
@@ -10004,8 +10014,27 @@ function runFishingAnimation(){
   overlay.classList.add('active', 'v3-scene');
   ensureAudioCtx();
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(reduce){ setTimeout(()=>revealResult(), 350); return; }
+  const castId = ++castWatchId;
+  // v4.1 safety net: whatever happens, the result card shows up and the player can carry on
+  setTimeout(()=>{
+    if(castId !== castWatchId || !overlay.classList.contains('active') || card.classList.contains('show')) return;
+    if(typeof ErrorReport !== 'undefined') ErrorReport.report(new Error('Catch card never appeared'), 'cast-watchdog');
+    try{ revealResult(); }catch(e){}
+    forceShowResultCard();
+  }, 14000);
+  if(reduce){ setTimeout(()=>{ try{ revealResult(); }catch(e){ if(typeof ErrorReport !== 'undefined') ErrorReport.report(e, 'catch-card'); forceShowResultCard(); } }, 350); return; }
   FishScene.start(pendingResult, ()=>revealResult());
+}
+var castWatchId = 0;
+function forceShowResultCard(){
+  const card = $('result-card');
+  if(!card) return;
+  const R = pendingResult || {};
+  if(card.dataset.revealedFor !== String(castWatchId)){
+    $('result-title').textContent = R.success ? (R.fish || 'Caught one!') : 'No luck this time';
+    $('result-sub').textContent = R.success ? 'Added to your bag.' : 'Try again in a moment.';
+  }
+  card.classList.add('show');
 }
 
 /* ------------------------- fish pictures in long lists ------------------------- */
@@ -11595,7 +11624,7 @@ function checkVersionPopup(){
   try{ lastSeen = localStorage.getItem('driftline_last_version'); localStorage.setItem('driftline_last_version', GAME_VERSION); }catch(e){}
   if(!lastSeen || lastSeen === GAME_VERSION) return;
   MailBox.add({ key:'update-' + GAME_VERSION, kind:'update', title:`What’s new in Driftline ${GAME_VERSION}`,
-    body: GAME_VERSION_CHANGELOG.map(l=>'- ' + l).join('\n'), data:{ actions:[{ label:'Try the new tutorial', act:'tutorial' }] } });
+    body: GAME_VERSION_CHANGELOG.map(l=>'- ' + l).join('\n'), data: /\.0$/.test(GAME_VERSION) ? { actions:[{ label:'Try the new tutorial', act:'tutorial' }] } : {} });
 }
 const V4_GUIDES = [
   ['guide-fishing', 'How fishing works', 'Glowing circles on the map are **hotspots**. Stand inside one and tap **Cast Your Line**: smaller circles have better odds of rare fish. New hotspots appear every 30 minutes.\n\nThe **bite chance** on the cast panel is your odds right now. Every rod level adds +1%, and so does fishing near your crew’s docks (+5%).\n\nEvery catch earns points and the same number of Chum Coins.', 'close', 'Go fishing'],
@@ -11816,6 +11845,53 @@ const Coach = (function(){
 // the old card-by-card tour is replaced by the coach
 function maybeAutoStartTutorial(){ Coach.autoStart(); }
 function startTutorial(){ Coach.start(true); }
+
+/* =====================================================================
+   v4.1 ERROR REPORTS
+   Bugs that only happen on real phones (iPhone Safari, the Gmail and
+   Instagram in-app browsers…) can't be reproduced on a computer, so the
+   game quietly sends its own errors to the server. They show up in the
+   server window and on the SCODE Hub. Sent: the error text, where it
+   happened, the game version and the browser name. Never location.
+   ===================================================================== */
+var ErrorReport = (function(){
+  let sent = 0;
+  const seen = new Set();
+  const queue = [];
+  function send(item){
+    const C = window.DriftlineCloud;
+    if(!C || !C.base){ if(queue.length < 5) queue.push(item); if(C && C.discover) C.discover().then(flush, ()=>{}); return; }
+    let tok = null;
+    try{ const s = JSON.parse(localStorage.getItem('driftline_session') || 'null'); tok = s && s.token; }catch(e){}
+    fetch(C.base + '/api/client-error', { method:'POST', keepalive:true,
+      headers: Object.assign({ 'Content-Type':'application/json' }, tok ? { Authorization:'Bearer ' + tok } : {}),
+      body: JSON.stringify(item) }).catch(()=>{});
+  }
+  function flush(){ while(queue.length && window.DriftlineCloud && window.DriftlineCloud.base) send(queue.shift()); }
+  function report(err, where){
+    try{
+      const msg = String((err && (err.message || err.reason && err.reason.message)) || err || 'Unknown error').slice(0, 300);
+      const key = where + '|' + msg;
+      if(seen.has(key) || sent >= 8) return;
+      seen.add(key); sent++;
+      const stack = String((err && (err.stack || err.reason && err.reason.stack)) || '').slice(0, 1500);
+      send({ msg, where: where || 'page', stack, ver: typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : '', ua: navigator.userAgent });
+      console.error('[Driftline]', where, err);
+    }catch(e){}
+  }
+  window.addEventListener('error', e=>{
+    if(!e.error && !e.message) return; // a picture or script that failed to load: not a code error
+    if(/^Script error\.?$/.test(e.message || '')) return;
+    report(e.error || { message: `${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno})` }, 'page');
+  });
+  window.addEventListener('unhandledrejection', e=>{
+    const r = e.reason;
+    if(r && (r.offline || r.status || /offline|Failed to fetch|Load failed|NetworkError|aborted/i.test(r.message || ''))) return; // being offline isn't a bug
+    report(r, 'promise');
+  });
+  window.addEventListener('driftline-server', e=>{ if(e.detail && e.detail.status === 'online') flush(); });
+  return { report };
+})();
 
 </script>
 </body>
