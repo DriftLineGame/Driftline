@@ -2251,6 +2251,163 @@
 .dial.tight .dial-text small{display:none;}
 .dial.scrolls .dial-items{-webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 22px, #000 100%); mask-image:linear-gradient(to bottom, transparent 0, #000 22px, #000 100%);}
 
+  /* =================== v4.0 mailbox =================== */
+  #mail-btn{position:relative;}
+  #mail-btn svg{fill:none;}
+  #mail-count{background:#ef3b5d; box-shadow:0 0 0 2px #fff;}
+  #mail-count.pop{animation:mailPop .5s cubic-bezier(.2,1.6,.4,1);}
+  @keyframes mailPop{0%{transform:scale(.2)} 60%{transform:scale(1.35)} 100%{transform:scale(1)}}
+  #mail-btn.mail-bump{animation:mailBump .45s ease;}
+  @keyframes mailBump{0%{transform:scale(1)} 35%{transform:scale(1.18) rotate(-8deg)} 70%{transform:scale(.95) rotate(4deg)} 100%{transform:scale(1)}}
+  .mail-head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-right:48px;}
+  .mail-head .v3-sheet-title{margin-right:0;}
+  .linkish{background:none; border:none; color:var(--sea, #0e86c4); font:inherit; font-weight:700; font-size:13.5px; padding:8px 4px; cursor:pointer;}
+  .linkish:disabled{opacity:.4; cursor:default;}
+  .mail-filters{display:flex; gap:7px; overflow-x:auto; padding:4px 0 12px; scrollbar-width:none;}
+  .mail-filters::-webkit-scrollbar{display:none;}
+  .mail-chip{flex:0 0 auto; border:none; border-radius:999px; padding:8px 14px; background:#eef4f8; color:var(--ink); font:inherit; font-weight:700; font-size:13px; cursor:pointer; display:flex; align-items:center; gap:6px;}
+  .mail-chip.on{background:var(--ink, #0a1f3d); color:#fff;}
+  .mail-chip i{font-style:normal; min-width:18px; height:18px; border-radius:9px; background:#ef3b5d; color:#fff; font-size:11px; display:inline-flex; align-items:center; justify-content:center; padding:0 5px;}
+  #mail-list{display:flex; flex-direction:column; gap:6px;}
+  .mail-row{display:flex; align-items:center; gap:12px; width:100%; text-align:left; border:none; background:#f5f9fc; border-radius:18px; padding:11px 12px; font:inherit; color:var(--ink); cursor:pointer; position:relative;}
+  .mail-row.unread{background:#fff; box-shadow:0 0 0 1.5px #dbe8f1, 0 6px 16px rgba(14,80,130,.08);}
+  .mail-row:active{transform:scale(.985);}
+  .mail-ico{flex:0 0 auto; width:42px; height:42px; border-radius:14px; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg, color-mix(in srgb, var(--mk) 85%, #fff), var(--mk)); color:#fff; box-shadow:0 6px 14px color-mix(in srgb, var(--mk) 35%, transparent);}
+  .mail-ico .ic{width:22px; height:22px;}
+  .mail-ico.big{width:78px; height:78px; border-radius:24px;}
+  .mail-ico.big .ic{width:42px; height:42px;}
+  .mail-row-text{flex:1; min-width:0; display:flex; flex-direction:column; gap:3px;}
+  .mail-row-top{display:flex; align-items:baseline; gap:8px;}
+  .mail-row-top b{flex:1; min-width:0; font-size:14.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .mail-row.unread .mail-row-top b{font-weight:800;}
+  .mail-row-top time{font-size:11.5px; color:var(--ink-dim); font-weight:600;}
+  .mail-row-sub{font-size:12.5px; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .mail-row-sub em{font-style:normal; font-weight:800;}
+  .mail-dot{position:absolute; top:12px; right:11px; width:9px; height:9px; border-radius:50%; background:#ef3b5d;}
+  .mail-row.unread .mail-row-top time{margin-right:14px;}
+  .mail-empty{display:flex; flex-direction:column; align-items:center; gap:6px; padding:34px 10px; color:var(--ink-dim); text-align:center;}
+  .mail-empty .ic{width:46px; height:46px; color:#9cc4dc;}
+  .mail-empty b{color:var(--ink); font-size:16px;}
+  .mail-back{border:none; background:none; font:inherit; font-weight:800; color:var(--sea, #0e86c4); font-size:15px; padding:6px 0 10px; cursor:pointer;}
+  .mail-hero{position:relative; border-radius:22px; padding:18px 16px 12px; min-height:126px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; overflow:hidden;
+    background:radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--mk) 22%, #fff), color-mix(in srgb, var(--mk) 8%, #fff));}
+  .mail-hero.launch{background:linear-gradient(120deg,#1b0c45,#6d28d9 40%,#0e86c4); color:#fff;}
+  .mail-hero.launch::after{content:''; position:absolute; inset:-40%; background:linear-gradient(105deg, transparent 40%, rgba(255,255,255,.35) 50%, transparent 60%); animation:mailShine 3.2s ease-in-out infinite;}
+  @keyframes mailShine{0%{transform:translateX(-60%)} 60%,100%{transform:translateX(60%)}}
+  .mail-hero-art{position:relative; z-index:1; display:flex; align-items:center; justify-content:center;}
+  .mail-hero-fish{width:230px; height:auto; filter:drop-shadow(0 10px 14px rgba(0,30,60,.25)); animation:mailBob 3s ease-in-out infinite;}
+  @keyframes mailBob{50%{transform:translateY(-6px) rotate(-2deg)}}
+  .mail-hero-kind{position:relative; z-index:1; font-size:11.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--mk);}
+  .mail-hero.launch .mail-hero-kind{color:#e8dcff;}
+  .mail-spark{display:flex; align-items:flex-end; gap:8px; height:66px;}
+  .mail-spark i{width:22px; border-radius:7px 7px 3px 3px; opacity:.9;}
+  .mail-spark i.down{opacity:.45;}
+  .mail-title{font-family:'Bricolage Grotesque', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size:23px; font-weight:800; letter-spacing:-.02em; line-height:1.12; margin:16px 2px 6px;}
+  .mail-body{font-size:15px; line-height:1.6; color:#24384f; padding:0 2px;}
+  .mail-body p{margin:0 0 12px;}
+  .mail-body ul{margin:0 0 12px; padding-left:20px;}
+  .mail-body li{margin:5px 0;}
+  .mail-stock{display:grid; gap:6px; margin:10px 0 14px;}
+  .mail-stock div{display:grid; grid-template-columns:1fr auto 64px; align-items:center; gap:10px; background:#f5f9fc; border-radius:12px; padding:9px 12px; font-size:14px;}
+  .mail-stock span{font-weight:800;}
+  .mail-stock b{display:flex; align-items:center; gap:5px;}
+  .mail-stock b .ic{width:16px; height:16px;}
+  .mail-stock em{font-style:normal; font-weight:800; text-align:right; font-size:13px;}
+  .mail-stock em.up{color:#1f9d55;} .mail-stock em.down{color:#d6334f;} .mail-stock em.flat{color:var(--ink-dim);}
+  .mail-actions{display:flex; flex-direction:column; gap:8px; margin-top:6px;}
+  .mail-actions .btn{width:100%; min-height:48px;}
+  .mail-delete{display:block; margin:14px auto 0; border:none; background:none; color:#c0384f; font:inherit; font-weight:700; font-size:13px; cursor:pointer; padding:8px;}
+
+  /* the card that flies into the envelope */
+  .mail-fly{position:fixed; z-index:2400; left:50%; top:calc(86px + var(--safe-t, 0px)); transform:translate(-50%, 0);
+    display:flex; align-items:center; gap:12px; width:min(360px, calc(100vw - 32px)); padding:12px 16px 12px 12px; border-radius:20px;
+    background:rgba(255,255,255,.97); box-shadow:0 18px 46px rgba(6,20,45,.35), 0 0 0 1.5px color-mix(in srgb, var(--mk) 40%, transparent); cursor:pointer; color:var(--ink);}
+  .mail-fly::before{content:''; position:absolute; inset:-2px; border-radius:22px; padding:2px; background:linear-gradient(120deg, var(--mk), #fff, var(--mk));
+    -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; opacity:.7;}
+  .mail-fly-text{display:flex; flex-direction:column; min-width:0;}
+  .mail-fly-text em{font-style:normal; font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--mk);}
+  .mail-fly-text b{font-family:'Bricolage Grotesque', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size:17px; font-weight:800; letter-spacing:-.01em; line-height:1.15; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;}
+
+  /* =================== Fish of the Day =================== */
+  #fotd-chip{display:flex; align-items:center; gap:7px; border:none; border-radius:999px; padding:4px 10px 4px 6px; font:inherit; color:var(--ink); cursor:pointer;
+    box-shadow:0 0 0 1.5px color-mix(in srgb, var(--tier) 45%, transparent), 0 6px 16px rgba(6,20,45,.12);}
+  #fotd-chip .fotd-fish{width:40px; height:20px; object-fit:contain;}
+  #fotd-chip span{display:flex; flex-direction:column; line-height:1.05; text-align:left;}
+  #fotd-chip em{font-style:normal; font-size:9.5px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--tier);}
+  #fotd-chip b{font-size:12px; font-weight:800; max-width:140px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  #fotd-chip i{font-style:normal; font-size:11px; font-weight:900; color:#fff; background:var(--tier); border-radius:999px; padding:2px 6px;}
+
+  /* =================== hands-on tutorial =================== */
+  #coach{position:fixed; inset:0; z-index:2500; pointer-events:none; display:none;}
+  #coach.show{display:block;}
+  #coach-ring{position:fixed; display:none; border:3px solid #ffd23f; transition:left .25s, top .25s, width .25s, height .25s, box-shadow .3s;
+    box-shadow:0 0 0 6px rgba(255,210,63,.25), 0 0 26px rgba(255,210,63,.7); animation:coachPulse 1.6s ease-in-out infinite;}
+  #coach.dim #coach-ring{box-shadow:0 0 0 6px rgba(255,210,63,.25), 0 0 26px rgba(255,210,63,.7), 0 0 0 9999px rgba(4,14,32,.42);}
+  @keyframes coachPulse{50%{border-color:#fff3b0; transform:scale(1.04)}}
+  #coach-card{position:fixed; pointer-events:auto; background:#0a1f3d; color:#fff; border-radius:20px; padding:14px 16px 12px; box-shadow:0 18px 40px rgba(0,0,0,.4);
+    transition:left .25s, top .25s;}
+  #coach-card.pop{animation:coachIn .35s cubic-bezier(.2,1.4,.4,1);}
+  @keyframes coachIn{from{transform:scale(.9); opacity:0}}
+  #coach-card[data-arrow]::after{content:''; position:absolute; left:calc(var(--ax, 50%) - 9px); width:18px; height:18px; background:#0a1f3d; transform:rotate(45deg); border-radius:3px;}
+  #coach-card[data-arrow="up"]::after{top:-7px;}
+  #coach-card[data-arrow="down"]::after{bottom:-7px;}
+  #coach-card[data-arrow=""]::after{display:none;}
+  #coach-card h4{font-family:'Bricolage Grotesque', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size:18px; font-weight:800; margin:2px 0 4px; letter-spacing:-.01em;}
+  #coach-card p{font-size:14.5px; line-height:1.45; margin:0; color:#dbe9f7;}
+  #coach-card p b{color:#ffd23f;}
+  .coach-dots{display:flex; gap:4px; margin-bottom:8px;}
+  .coach-dots i{flex:1; height:4px; border-radius:2px; background:rgba(255,255,255,.18);}
+  .coach-dots i.done{background:#5fd4ff;} .coach-dots i.on{background:#ffd23f;}
+  .coach-btns{display:flex; align-items:center; gap:8px; margin-top:12px;}
+  .coach-btns button{font:inherit; font-weight:800; font-size:14px; border:none; border-radius:12px; padding:9px 14px; cursor:pointer;}
+  .coach-pri{background:linear-gradient(135deg,#3fd6ff,#0e86c4); color:#fff;}
+  .coach-ghost{background:rgba(255,255,255,.12); color:#fff;}
+  .coach-skip{margin-left:auto; background:none !important; color:#8fb3cf !important; padding:9px 4px !important; font-weight:700 !important;}
+
+  /* =================== email on accounts =================== */
+  #signup-extra.hidden, #signup-code-wrap.hidden, #forgot-panel.hidden, #forgot-step2.hidden, #forgot-pin-btn.hidden{display:none;}
+  .v4-check{display:flex; gap:10px; align-items:flex-start; font-size:13px; line-height:1.4; color:var(--ink-dim); font-weight:600; margin:10px 0 2px; cursor:pointer;}
+  .v4-check input{width:20px; height:20px; flex:0 0 auto; margin-top:1px; accent-color:#0e86c4;}
+  #signup-code-note{font-size:13px; color:#1f6f9f; font-weight:600; line-height:1.4; background:#eaf6fd; border-radius:12px; padding:9px 11px; margin:10px 0 6px;}
+  #forgot-pin-btn{display:block; margin:6px auto 0;}
+  #forgot-panel{padding:0 20px 8px;}
+  #forgot-panel h3{font-family:'Bricolage Grotesque', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size:20px; margin:2px 0 4px;}
+  #forgot-panel p{font-size:13.5px; color:var(--ink-dim); line-height:1.45; margin:0 0 10px;}
+  #forgot-panel input{width:100%; margin-bottom:8px;}
+  #forgot-panel .btn{width:100%; margin-top:6px;}
+  #forgot-error, .em-error{color:#d6334f; font-size:13px; font-weight:700; min-height:16px; margin:4px 0;}
+  #account-btn.needs-email::after{content:''; position:absolute; top:6px; right:6px; width:10px; height:10px; border-radius:50%; background:#ef3b5d; box-shadow:0 0 0 2px #fff;}
+  #email-card{margin:4px 20px 14px;}
+  .em-card{background:#f5f9fc; border-radius:18px; padding:14px; display:flex; flex-direction:column; gap:8px;}
+  .em-card.em-add{background:linear-gradient(135deg,#fff7e0,#eef7ff); box-shadow:0 0 0 1.5px #ffe2a1;}
+  .em-loading{color:var(--ink-dim); font-size:13px;}
+  .em-head{display:flex; align-items:center; gap:10px;}
+  .em-head > .ic{width:30px; height:30px; flex:0 0 auto; color:#c9860a;}
+  .em-head > div{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px;}
+  .em-head b{font-size:15px;}
+  .em-head span{font-size:12.5px; color:var(--ink-dim); line-height:1.4; overflow-wrap:anywhere;}
+  .em-ok{font-style:normal; color:#1f9d55; font-weight:800; white-space:nowrap;}
+  .em-note{font-size:12.5px; color:var(--ink-dim); line-height:1.45; margin:0;}
+  .em-card input[type=email], .em-card input[type=tel]{width:100%; font-size:16px;}
+  .em-card .btn{width:100%;}
+  .em-pref{display:flex; align-items:center; gap:10px; padding:9px 2px; border-top:1px solid #e3edf4; cursor:pointer; position:relative;}
+  .em-pref span{flex:1; display:flex; flex-direction:column; gap:1px;}
+  .em-pref b{font-size:14px;}
+  .em-pref small{font-size:12px; color:var(--ink-dim); line-height:1.35;}
+  .em-pref input{position:absolute; opacity:0; pointer-events:none;}
+  .em-switch{flex:0 0 auto; width:46px; height:28px; border-radius:14px; background:#cfdde7; position:relative; transition:background .2s;}
+  .em-switch::after{content:''; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 2px 5px rgba(0,0,0,.2); transition:transform .2s;}
+  .em-pref input:checked + .em-switch{background:#1fae6a;}
+  .em-pref input:checked + .em-switch::after{transform:translateX(18px);}
+  @media (prefers-reduced-motion: reduce){ .mail-hero.launch::after, .mail-hero-fish, #coach-ring{animation:none;} }
+  #forgot-panel input, .em-card input[type=email], .em-card input[type=tel]{
+    background:#f4f9fb; border:1px solid var(--line); color:var(--ink); border-radius:12px; padding:12px 14px; font-size:16px; font-family:'Inter',sans-serif; box-sizing:border-box;}
+  .em-card.em-add input{background:#fff;}
+  #forgot-code, #forgot-pin, #em-code, #account-code{letter-spacing:0.25em; font-weight:700;}
+  .v4-check span{text-transform:none; letter-spacing:0; font-size:12.5px;}
+  #account-drawer .drawer-header h2{font-family:'Bricolage Grotesque', system-ui, -apple-system, 'Segoe UI', sans-serif;}
+
 </style>
 </head>
 <body>
@@ -2632,8 +2789,9 @@
     <button class="icon-btn glass" id="recenter-btn">
       <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
     </button>
-    <button class="icon-btn glass" id="share-btn" title="Share Driftline">
-      <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.5" x2="15.4" y2="6.5"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/></svg>
+    <button class="icon-btn glass" id="mail-btn" title="Mailbox" aria-label="Mailbox">
+      <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>
+      <span class="bag-badge hidden" id="mail-count">0</span>
     </button>
     <button class="icon-btn glass" id="account-btn" title="Account">
       <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
@@ -2649,6 +2807,7 @@
   </div>
 </div>
 <div id="status-chip-group">
+  <button id="fotd-chip" class="glass" title="Fish of the Day"></button>
   <div id="timer-chip" class="glass hidden" style="border-radius:999px;">
     <svg viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
     Hotspots refresh in <b id="timer-value">30:00</b>
@@ -2816,12 +2975,36 @@
     <div class="account-form">
       <label for="account-username">Username</label>
       <input type="text" id="account-username" placeholder="e.g. reelwizard" autocomplete="off" autocapitalize="off" autocorrect="off" maxlength="20">
-      <label for="account-pin">6-digit PIN</label>
+      <label for="account-pin" id="account-pin-label">6-digit PIN</label>
       <input type="tel" id="account-pin" placeholder="••••••" inputmode="numeric" maxlength="6">
+      <div id="signup-extra" class="hidden">
+        <label for="account-email">Email</label>
+        <input type="email" id="account-email" placeholder="you@example.com" autocomplete="email" autocapitalize="off" autocorrect="off" inputmode="email" maxlength="254">
+        <label class="v4-check"><input type="checkbox" id="account-news"><span>Email me Driftline news, my Weekly Recap and alerts. You can change this any time, and we never share your email.</span></label>
+        <div id="signup-code-wrap" class="hidden">
+          <p id="signup-code-note"></p>
+          <label for="account-code">6-digit code from the email</label>
+          <input type="tel" id="account-code" placeholder="••••••" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+        </div>
+      </div>
       <div id="account-error"></div>
       <button class="btn btn-primary" id="account-submit">Sign In</button>
+      <button class="linkish" id="forgot-pin-btn" type="button">Forgot PIN?</button>
     </div>
-    <p class="account-note">Signing in saves your bag to the cloud across devices and puts your name on the public leaderboard. Nothing sensitive here — just pick something simple.</p>
+    <p class="account-note">An account saves your fish on the Driftline server, works on any device, and puts your name on the leaderboard. New accounts confirm an email so you can reset your PIN if you forget it.</p>
+  </div>
+
+  <div id="forgot-panel" class="hidden">
+    <h3>Reset your PIN</h3>
+    <p id="forgot-sub"></p>
+    <input type="text" id="forgot-username" placeholder="Username" autocomplete="username" autocapitalize="off" autocorrect="off" maxlength="20">
+    <div id="forgot-step2" class="hidden">
+      <input type="tel" id="forgot-code" placeholder="6-digit code from the email" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+      <input type="tel" id="forgot-pin" placeholder="New 6-digit PIN" inputmode="numeric" maxlength="6">
+    </div>
+    <div id="forgot-error"></div>
+    <button class="btn btn-primary" id="forgot-submit">Email Me a Code</button>
+    <button class="linkish" id="forgot-back" type="button" style="display:block;margin:6px auto 0">Back to sign in</button>
   </div>
 
   <div id="account-signed-in" class="hidden">
@@ -2837,6 +3020,7 @@
       <div class="gear-swatch"><span class="gear-swatch-dot" id="account-boat-swatch"></span><label>Boat</label></div>
     </div>
     <div id="account-rank"></div>
+    <div id="email-card"></div>
     <button class="btn btn-primary" id="open-shop-btn"><svg class="ic" aria-hidden="true"><use href="#i-chest"/></svg> Tackle Shop</button>
     <button class="btn btn-primary" id="open-friends-btn" style="position:relative;">👥 Friends
       <span class="bag-badge hidden" id="friends-alert" style="top:-6px; right:-6px;">0</span>
@@ -3062,7 +3246,7 @@
   <button id="version-popup-x" type="button" aria-label="Close">&times;</button>
   <div id="version-popup-card">
     <div id="version-popup-icon">🎣</div>
-    <h2 id="version-popup-number">v3.2</h2>
+    <h2 id="version-popup-number">v4.0</h2>
     <ul id="version-popup-list"></ul>
     <button class="btn btn-primary" id="version-popup-close" style="width:100%; margin-top:16px;">Got It</button>
   </div>
@@ -3192,10 +3376,11 @@
   <div id="rod-milestones"></div>
   <p class="settings-footnote">Every rod level adds a permanent +1% bite chance to every cast — hotspot or open water. Levels come from your all-time points, or you can skip ahead with a Rod Token from the Tackle Shop (find it in your Account).</p>
   <h3 class="settings-section-title">Need a Refresher?</h3>
+  <button class="btn btn-ghost" id="share-btn" style="margin:0 20px 14px; width:calc(100% - 40px);">Share Driftline with a friend</button>
   <button class="btn btn-primary" id="replay-tutorial-btn" style="margin:0 20px 24px; width:calc(100% - 40px);">🎓 Replay Tutorial</button>
   <button class="btn btn-ghost" id="settings-stock-report-btn" style="margin:0 20px 24px; width:calc(100% - 40px);">📊 Stock Report</button>
   <button class="btn btn-ghost hidden" id="admin-gift-codes-btn" style="margin:0 20px 24px; width:calc(100% - 40px);">🎁 Gift Codes (Admin)</button>
-  <button class="btn btn-ghost" id="settings-version-btn" style="margin:0 20px 24px; width:calc(100% - 40px);">ℹ️ Version 3.0 — What's New</button>
+  <button class="btn btn-ghost" id="settings-version-btn" style="margin:0 20px 24px; width:calc(100% - 40px);">ℹ️ What's New in Version 4.0</button>
   <a class="btn btn-ghost" href="privacy.html" style="display:block; margin:0 20px 24px; width:calc(100% - 40px); text-align:center; box-sizing:border-box;">🔒 Privacy Policy</a>
   <div class="settings-scode"><span class="scode-mini" aria-hidden="true"></span>Powered by SCODE</div>
 </div>
@@ -3307,6 +3492,22 @@
     <button id="raid-cast-btn"><svg class="raid-cool" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54"/></svg><span id="raid-cast-label">Cast</span></button>
     <p id="raid-tip"></p>
   </footer>
+</div>
+
+<!-- ===================== v4.0: mailbox + hands-on tutorial ===================== -->
+<section id="mail-sheet" class="v3-sheet" aria-label="Mailbox">
+  <div class="v3-grab"></div>
+  <button class="v3-close" data-close-sheet aria-label="Close"><svg viewBox="0 0 24 24" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  <div id="mail-main">
+    <div class="mail-head"><h2 class="v3-sheet-title">Mailbox</h2><button class="linkish" id="mail-readall">Mark all read</button></div>
+    <div class="mail-filters" id="mail-filters"></div>
+    <div id="mail-list"></div>
+  </div>
+  <div id="mail-detail" hidden></div>
+</section>
+<div id="coach" aria-live="polite">
+  <div id="coach-ring"></div>
+  <div id="coach-card"></div>
 </div>
 
 <!-- Driftline server connection (v3.0): LJ's home server, found through server.json -->
@@ -3473,7 +3674,19 @@
     get base(){ return state.base; },
     discover,
     health: () => get('/api/health'),
-    signUp: async (username, pin, guestBag, guestShop) => withPlayer(await post('/api/signup', { username, pin, guestBag, guestShop })),
+    signUp: async (username, pin, guestBag, guestShop, email, code, news) => withPlayer(await post('/api/signup', { username, pin, guestBag, guestShop, email, code, news })),
+    signupCode: (username, email) => post('/api/signup/code', { username, email }),
+    pinForgot: (username) => post('/api/pin/forgot', { username }),
+    pinReset: async (username, code, pin) => withPlayer(await post('/api/pin/reset', { username, code, pin })),
+    unsubscribe: (token) => post('/api/email/unsubscribe', { token }),
+    emailGet: () => get('/api/email'),
+    emailStart: (email) => post('/api/email/start', { email }),
+    emailVerify: (email, code) => post('/api/email/verify', { email, code }),
+    emailPrefs: (prefs) => post('/api/email/prefs', { prefs }),
+    mail: () => get('/api/mail'),
+    mailRead: (ids) => post('/api/mail/read', Array.isArray(ids) ? { ids } : { all: true }),
+    mailDelete: (ids) => post('/api/mail/delete', { ids }),
+    get info(){ return state.info; },
     signIn: async (username, pin) => withPlayer(await post('/api/signin', { username, pin })),
     signOut: () => post('/api/signout').catch(()=>{}),
     me: async () => { await flushBag(); return get('/api/me'); },
@@ -5359,7 +5572,8 @@ function attemptCast(){
   }
   const bait = consumeSelectedBait(); // null, or the bait used on this cast
   const {odds, hotspot} = oddsAtPoint(liveLatLng, bait);
-  const success = Math.random()*100 < odds;
+  const success = Coach.takeForcedCatch() || Math.random()*100 < odds;
+  let fotdHit = false;
   logCastAttempt(success);
   updateRatioChip();
   let fish=null, tier=null;
@@ -5381,8 +5595,14 @@ function attemptCast(){
       if(!hotspot && tierIndexOf(tier.key) > 2) tier = TIERS[2]; // open water tops out at Rare
       fish = hotspot ? pickFishForHotspot(tier.key, hotspot) : pickFish(tier.key);
     }
+    if(!migrationHit && Math.random() < FOTD_CHANCE){
+      const f = fishOfTheDay();
+      tier = TIERS.find(t=>t.key===f.tier) || tier;
+      fish = f.name;
+      fotdHit = true;
+    }
   }
-  pendingResult = { success, fish, tier, hotspot, at: liveLatLng, bait };
+  pendingResult = { success, fish, tier, hotspot, at: liveLatLng, bait, fotd: fotdHit };
   runFishingAnimation();
 }
 
@@ -5492,7 +5712,7 @@ function revealResult(fishEl){
     icon.innerHTML = '<span class="pulse-ring"></span>' + fishImg(fish, tier.key, 'result-fish', 240, 130);
     title.textContent = fish;
     const isFeaturedCatch = hotspot && hotspot.featuredFish === fish;
-    sub.textContent = isFeaturedCatch ? 'This hole\u2019s featured fish \u2014 5x points!' : 'Added to your bag.';
+    sub.textContent = isFeaturedCatch ? 'This hole\u2019s featured fish \u2014 5x points!' : pendingResult.fotd ? 'Today\u2019s Fish of the Day! Added to your bag.' : 'Added to your bag.';
     tierEl.innerHTML = `<span class="tier-tag" style="background:${tier.hex}22;color:${tier.hex}">${tier.label}</span>`;
     addToBag(fish, tier.key, isFeaturedCatch ? 5 : 1);
     playCatchSound(tier.key);
@@ -5785,26 +6005,17 @@ function isDriftlineAdmin(){
 // bumped by hand each update (+0.1 for a major change, +0.01 for a small
 // fix). Shown automatically the first time a player loads a new version,
 // and re-showable anytime from the bottom of Settings.
-const GAME_VERSION = '3.2';
+const GAME_VERSION = '4.0';
 const GAME_VERSION_CHANGELOG = [
-  'Driftline now runs on its own server. Sign in once with your same username and PIN: your fish, coins and friends all came with you',
-  'No more daily Checks and Actions limits, for anyone',
-  'When the game servers are asleep (usually 11 PM to 7 AM) you can keep fishing: your catches save on your phone and sync when they\u2019re back',
-  'Instant catch: when a fish bites, it’s yours. Set the Hook and reeling are gone',
-  'Docks: real piers, marinas, beaches and tackle shops (plus drift buoys) to visit for free bait, coins and eggs',
-  'Bait: Worms, Shrimp and Glow Lures boost your bite chance and your odds of rarer fish',
-  'Eggs: carry them 1, 3 or 5 km on foot to hatch fish worth double points',
-  'Crews: join Coral, Tide or Storm and claim docks together. Fishing near your crew’s docks gives +5% bite chance',
-  'Boss Raids: everyone nearby fights the same boss fish, and everyone who helps gets it at 3x points',
-  'Subscriptions have ended. Skins you bought are still yours, and whatever you had equipped stays on. Other skins are now bought with Chum Coins',
-  'Unused Steady Hands, Line Guard and Lucky Charm items were refunded in full',
-  'Rebuilt for phones: one bobber button holds your traps, docks, eggs and crew, one menu button holds the Leaderboard, Shop and Market, and the keyboard no longer covers what you’re typing',
-  'Sign-in is now protected against PIN guessing',
-  'A brand new cast: watch your lure fly out, splash and sink past light shafts and kelp while a school swims by, then haul your fish up through the surface into the air. Tap anywhere to skip',
-  'Every fish now has its own drawn look, based on its species and rarity, in your bag, the Field Guide, raids and hatching',
-  'Custom Driftline icons, Chum Coin and crew crests replace emoji across the game, plus a new Driftline logo',
-  'v3.1 fixes: this list now scrolls and has a close button, the bobber and menu lists fit smaller screens, rod tokens no longer reset after reloading the page, and a fish you just caught can be listed on the Market straight away',
-  'v3.2 fix: 30-minute battles work again, with any score setting'
+  'Your new Mailbox (the envelope at the top): stock reports, updates, sales, battle results, raid rewards and news land there instead of popping up, so you get to fishing faster',
+  'A new hands-on tutorial: make your first cast, check your bag, find docks and save your progress in about a minute',
+  'Fish of the Day: one fish each day gets an extra 5% chance on every catch. Look for it at the top of the map',
+  'Email on your account: new accounts confirm an email, and existing players can add one for 50 Chum Coins',
+  'Forgot your PIN? Reset it yourself with a code sent to your email',
+  'Pick exactly which emails you get in Account: news, the Daily Catch, your Weekly Recap and alerts. Every email has an unsubscribe link',
+  'Daily Catch and Weekly Recap reports, plus alerts when a friend challenges you or your fish sells',
+  'Coming back? If your phone already lets Driftline use your location, the game opens straight to the map',
+  'Share Driftline now lives in Settings'
 ];
 function checkVersionPopup(){
   const lastSeen = localStorage.getItem('driftline_last_version');
@@ -7476,7 +7687,7 @@ let signoutReminderInterval = null;
 function startSignoutReminderTimer(){
   clearInterval(signoutReminderInterval);
   signoutReminderInterval = setInterval(()=>{
-    if(!session) showSignoutReminder();
+    if(!session) MailBox.add({ key:'save-progress', kind:'account', title:'Save your progress', body:'You\u2019re fishing as a guest, so your catches only live on this phone. Make a free account to keep them safe, use them on any device, and join crews, raids and the leaderboard.', data:{ actions:[{ label:'Create a free account', act:'signup' }] } });
   }, 5*60*1000);
 }
 function showSignoutReminder(){
@@ -8142,8 +8353,7 @@ async function checkForSoldListings(){
       updateBagBadge();
       if(bagViewMode) renderBag();
       try{ applyPlayState(await window.DriftlineCloud.play()); }catch(e){}
-      pendingSaleNotifications.push(...fresh);
-      maybeShowNextSaleNotification();
+      // v4: the server puts a "Sold" mail in the Mailbox instead of a pop-up
     }
   }catch(e){ /* quietly retry on the next tick */ }
 }
@@ -8221,7 +8431,7 @@ function checkMarketTickDigest(){
   // shown, even after several more ticks have quietly passed since.
   localStorage.setItem('driftline_market_last_digest_pair', JSON.stringify({ old: oldPrices, new: newPrices }));
   markDigestUnseen();
-  showMarketDigest(oldPrices, newPrices);
+  addStockReportMail(oldPrices, newPrices);
 }
 function markDigestUnseen(){
   localStorage.setItem('driftline_market_digest_unseen', 'true');
@@ -8769,7 +8979,7 @@ $('account-pin').addEventListener('input', (e)=>{
   e.target.value = e.target.value.replace(/\D/g, '').slice(0,6);
 });
 $('account-submit').addEventListener('click', handleAuthSubmit);
-$('account-signout-btn').addEventListener('click', handleSignOut);
+$('account-signout-btn').addEventListener('click', ()=>handleSignOut());
 $('open-shop-btn').addEventListener('click', ()=>{
   closeAccountDrawer();
   openShop();
@@ -9910,6 +10120,9 @@ function applyPlayState(p){
   if(openDockId && $('dock-sheet').classList.contains('show')) renderDockSheet();
   if($('hatchery-sheet').classList.contains('show')) renderHatchery();
   if($('crew-sheet').classList.contains('show')) renderCrewSheet();
+  // v4.0: mailbox summary and the add-your-email nudge ride along with the play state
+  try{ if(playState && playState.mail) MailBox.syncSummary(playState.mail); }catch(e){}
+  try{ if(playState && session && typeof playState.emailLinked === 'boolean') EmailUI.nudge(playState.emailLinked); }catch(e){}
 }
 window.driftlineDropCatches = function(ids){
   // The server refused these (not a real species for that rarity, or caught
@@ -9941,7 +10154,7 @@ async function pollPlay(){
     (p.inbox||[]).forEach(item=>{
       if(item.type === 'raid'){
         adoptServerCatch(item.catch);
-        showToast(`Your crew beat ${item.boss} at ${item.dockName}! It’s in your bag, plus ${item.coins} Chum Coins.`);
+        // v4.0: the server also sends a "Raid won" mail, which flies into the Mailbox
       }
     });
     if(bagSyncFailed){ bagSyncFailed = false; syncBagToCloud(loadBag()); }
@@ -10737,6 +10950,870 @@ $('server-chip').addEventListener('click', ()=>{
   showToast('Game servers are offline right now (they usually sleep 11 PM to 7 AM). Fishing still works and your catches sync when they\u2019re back. Sign-in, docks, raids, the market and leaderboards need the servers.');
   window.DriftlineCloud && window.DriftlineCloud.discover();
 });
+
+
+/* =====================================================================
+   v4.0 MAILBOX
+   Everything that used to pop up on arrival (stock reports, What's New,
+   sales, battle results, raid rewards, announcements, emails) lands here
+   instead. New mail flies in as a title card and drops into the envelope
+   button, which gets a red count badge.
+   Two sources, merged: local mail (made on this phone: guides, welcome,
+   stock reports, updates) and server mail (signed-in players).
+   ===================================================================== */
+const MAIL_KINDS = {
+  welcome:  { icon:'i-logo',    label:'Welcome',       color:'#0e86c4', group:'news' },
+  launch:   { icon:'i-sparkle', label:'New feature',   color:'#8b5cf6', group:'news' },
+  update:   { icon:'i-sparkle', label:'Update',        color:'#8b5cf6', group:'news' },
+  announce: { icon:'i-flag',    label:'Announcement',  color:'#ec4899', group:'news' },
+  daily:    { icon:'i-fish',    label:'Daily Catch',   color:'#0e86c4', group:'news' },
+  weekly:   { icon:'i-stats',   label:'Weekly Recap',  color:'#1c7fc2', group:'reports' },
+  stock:    { icon:'i-chart',   label:'Stock Report',  color:'#2f9c74', group:'reports' },
+  sale:     { icon:'i-coin',    label:'Market sale',   color:'#c9860a', group:'activity' },
+  battle:   { icon:'i-versus',  label:'Battle',        color:'#e0356f', group:'activity' },
+  raid:     { icon:'i-crown',   label:'Boss Raid',     color:'#e0356f', group:'activity' },
+  account:  { icon:'i-gift',    label:'Account',       color:'#7a3cff', group:'activity' },
+  guide:    { icon:'i-map',     label:'Guide',         color:'#24384f', group:'guides' }
+};
+const MAIL_FILTERS = [['all','All'], ['news','News'], ['reports','Reports'], ['activity','Activity'], ['guides','Guides']];
+
+function mailMarkup(body){
+  // tiny markup shared with the server: blank line = paragraph, **bold**, "- " = bullet
+  const fmt = s=>escapeHtml(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  return String(body || '').split(/\n\n+/).map(para=>{
+    let html = '', text = [], items = [];
+    const flushText = ()=>{ if(text.length){ html += `<p>${text.map(fmt).join('<br>')}</p>`; text = []; } };
+    const flushItems = ()=>{ if(items.length){ html += '<ul>' + items.map(i=>`<li>${fmt(i)}</li>`).join('') + '</ul>'; items = []; } };
+    para.split('\n').filter(l=>l.trim()).forEach(l=>{ if(l.startsWith('- ')){ flushText(); items.push(l.slice(2)); } else { flushItems(); text.push(l); } });
+    flushText(); flushItems();
+    return html;
+  }).join('');
+}
+function mailAgo(t){
+  const s = Math.max(0, (Date.now() - t) / 1000);
+  if(s < 60) return 'now';
+  if(s < 3600) return Math.floor(s/60) + 'm';
+  if(s < 86400) return Math.floor(s/3600) + 'h';
+  if(s < 7*86400) return Math.floor(s/86400) + 'd';
+  return new Date(t).toLocaleDateString(undefined, { month:'short', day:'numeric' });
+}
+
+const MailBox = (function(){
+  const LKEY = 'driftline_mail_local', SKEY = 'driftline_mail_seen';
+  const read = (k, d)=>{ try{ const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; }catch(e){ return d; } };
+  let local = read(LKEY, []);
+  let seen = new Set(read(SKEY, []));
+  let server = [];
+  let serverLatest = undefined, serverUnread = -1, fetching = null;
+  let filter = 'all', currentId = null;
+
+  function saveLocal(){ try{ localStorage.setItem(LKEY, JSON.stringify(local.slice(0, 80))); }catch(e){} }
+  function saveSeen(){ try{ localStorage.setItem(SKEY, JSON.stringify([...seen].slice(-400))); }catch(e){} }
+  function all(){ return local.concat(session ? server : []).sort((a, b)=>b.createdAt - a.createdAt); }
+  function unread(){ return all().filter(m=>!m.read).length; }
+  function find(id){ return all().find(m=>m.id === id); }
+  function isOpen(){ return $('mail-sheet').classList.contains('show'); }
+
+  function updateBadge(){
+    const n = unread(), b = $('mail-count');
+    if(!b) return;
+    b.textContent = n > 9 ? '9+' : String(n);
+    b.classList.toggle('hidden', n === 0);
+  }
+  function add(m, opts){
+    opts = opts || {};
+    if(m.key && local.some(x=>x.key === m.key)) return null;
+    m = Object.assign({ id:'l_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), createdAt:Date.now(), read:false, data:{} }, m);
+    local.unshift(m);
+    let stocks = 0;
+    local = local.filter(x=>x.kind !== 'stock' || ++stocks <= 6); // keep the last 6 stock reports
+    saveLocal();
+    seen.add(m.id); saveSeen();
+    if(opts.animate === false) updateBadge(); else MailFly.queue(m);
+    if(isOpen()) render();
+    return m;
+  }
+
+  /* ---- server mail ---- */
+  async function fetchServer(animateNew){
+    if(!session || !window.DriftlineCloud) return;
+    if(fetching) return fetching;
+    fetching = (async ()=>{
+      try{
+        const r = await window.DriftlineCloud.mail();
+        server = (r.items || []).map(m=>Object.assign(m, { server:true }));
+        const fresh = server.filter(m=>!m.read && !seen.has(m.id));
+        server.forEach(m=>seen.add(m.id)); saveSeen();
+        if(animateNew) fresh.slice().reverse().forEach(m=>MailFly.queue(m));
+        updateBadge();
+        if(isOpen()) render();
+      }catch(e){}
+      finally{ fetching = null; }
+    })();
+    return fetching;
+  }
+  function syncSummary(sum){
+    if(!sum || !session) return;
+    if(sum.latest !== serverLatest || sum.unread !== serverUnread){
+      const first = serverLatest === undefined;
+      serverLatest = sum.latest; serverUnread = sum.unread;
+      fetchServer(true).then(()=>{ if(first) updateBadge(); });
+    }
+  }
+  function resetServer(){ server = []; serverLatest = undefined; serverUnread = -1; updateBadge(); }
+
+  /* ---- reading ---- */
+  function markRead(m){
+    if(!m || m.read) return;
+    m.read = true;
+    if(m.server){ window.DriftlineCloud && window.DriftlineCloud.mailRead([m.id]).catch(()=>{}); }
+    else saveLocal();
+    updateBadge();
+  }
+  function markAllRead(){
+    const anyServer = server.some(m=>!m.read);
+    all().forEach(m=>{ m.read = true; });
+    saveLocal();
+    if(anyServer && session && window.DriftlineCloud) window.DriftlineCloud.mailRead(null).catch(()=>{});
+    updateBadge(); render();
+  }
+  function remove(m){
+    if(!m) return;
+    if(m.server){ server = server.filter(x=>x !== m); window.DriftlineCloud && window.DriftlineCloud.mailDelete([m.id]).catch(()=>{}); }
+    else { local = local.filter(x=>x !== m); saveLocal(); }
+    updateBadge();
+  }
+
+  /* ---- the sheet ---- */
+  function open(id){
+    closeDials();
+    filter = 'all';
+    openSheet('mail-sheet');
+    $('mail-sheet').scrollTop = 0;
+    if(id) showDetail(id); else { currentId = null; render(); }
+    if(session) fetchServer(false);
+    window.dispatchEvent(new CustomEvent('driftline-ui', { detail:'mail-open' }));
+  }
+  function iconTile(kind, big){
+    const k = MAIL_KINDS[kind] || MAIL_KINDS.announce;
+    return `<span class="mail-ico${big ? ' big' : ''}" style="--mk:${k.color}">${ico(k.icon)}</span>`;
+  }
+  function preview(m){
+    return String(m.body || '').replace(/\*\*/g, '').replace(/^- /gm, '').replace(/\s+/g, ' ').trim().slice(0, 110);
+  }
+  function render(){
+    $('mail-detail').hidden = true;
+    $('mail-main').hidden = false;
+    const items = all().filter(m=>filter === 'all' || (MAIL_KINDS[m.kind] || {}).group === filter);
+    $('mail-filters').innerHTML = MAIL_FILTERS.map(([k, l])=>{
+      const n = all().filter(m=>!m.read && (k === 'all' || (MAIL_KINDS[m.kind] || {}).group === k)).length;
+      return `<button class="mail-chip${k === filter ? ' on' : ''}" data-mail-filter="${k}">${l}${n && k !== 'all' ? `<i>${n}</i>` : ''}</button>`;
+    }).join('');
+    $('mail-readall').disabled = !unread();
+    $('mail-list').innerHTML = items.length ? items.map(m=>`
+      <button class="mail-row${m.read ? '' : ' unread'}" data-mail="${escapeHtml(m.id)}">
+        ${iconTile(m.kind)}
+        <span class="mail-row-text">
+          <span class="mail-row-top"><b>${escapeHtml(m.title)}</b><time>${mailAgo(m.createdAt)}</time></span>
+          <span class="mail-row-sub"><em style="color:${(MAIL_KINDS[m.kind] || MAIL_KINDS.announce).color}">${(MAIL_KINDS[m.kind] || MAIL_KINDS.announce).label}</em> · ${escapeHtml(preview(m))}</span>
+        </span>
+        ${m.read ? '' : '<span class="mail-dot"></span>'}
+      </button>`).join('')
+      : `<div class="mail-empty">${ico('i-wave')}<b>All caught up</b><span>${filter === 'all' ? 'New reports, news and rewards will show up here.' : 'Nothing here right now.'}</span></div>`;
+  }
+  function heroArt(m){
+    const d = m.data || {};
+    if(m.kind === 'daily' && d.fotd) return fishImg(d.fotd.name, d.fotd.tier, 'mail-hero-fish', 260, 130);
+    if(m.kind === 'sale' && d.fish) return fishImg(d.fish, d.tier, 'mail-hero-fish', 260, 130);
+    if(m.kind === 'raid' && d.boss) return fishImg(d.boss, d.tier, 'mail-hero-fish', 260, 130);
+    if(m.kind === 'stock' && d.new){
+      return `<div class="mail-spark">${['common','hard','rare','superrare','ultimate','abyssal'].map(tk=>{
+        const a = (d.old || {})[tk] || d.new[tk], b = d.new[tk], up = b >= a;
+        const h = Math.max(8, Math.min(60, 34 + (b - a) / Math.max(1, a) * 300));
+        return `<i class="${up ? 'up' : 'down'}" style="height:${h}px;background:${tierMeta(tk).hex}"></i>`;
+      }).join('')}</div>`;
+    }
+    return iconTile(m.kind, true);
+  }
+  function stockTable(d){
+    return `<div class="mail-stock">${['common','hard','rare','superrare','ultimate','abyssal'].map(tk=>{
+      const t = tierMeta(tk), before = (d.old || {})[tk] || d.new[tk], after = d.new[tk], ch = formatPctChange(before, after);
+      return `<div><span style="color:${t.hex}">${t.label}</span><b>${Math.round(after).toLocaleString()} ${ico('i-coin', 'coin')}</b><em class="${ch.dir}">${ch.text}</em></div>`;
+    }).join('')}</div>`;
+  }
+  function actionsFor(m){
+    const acts = ((m.data || {}).actions || []).slice();
+    const add = (label, act)=>{ if(!acts.some(a=>a.act === act)) acts.push({ label, act }); };
+    if(m.kind === 'sale') add('Open the Fish Market', 'market');
+    if(m.kind === 'battle') add('Open Friends & Battles', 'friends');
+    if(m.kind === 'raid') add('See it in your Bag', 'bag');
+    if(m.kind === 'weekly') add('Open the Leaderboard', 'leaderboard');
+    if(m.kind === 'daily') add('Go fishing', 'close');
+    if(m.kind === 'stock') add('Open the Fish Market', 'market');
+    return acts;
+  }
+  function showDetail(id){
+    const m = find(id);
+    if(!m){ render(); return; }
+    currentId = id;
+    markRead(m);
+    const k = MAIL_KINDS[m.kind] || MAIL_KINDS.announce;
+    const d = m.data || {};
+    $('mail-main').hidden = true;
+    const box = $('mail-detail');
+    box.hidden = false;
+    box.innerHTML = `
+      <button class="mail-back" data-mail-back>${'‹'} Mailbox</button>
+      <div class="mail-hero ${m.kind === 'launch' ? 'launch' : ''}" style="--mk:${k.color}">
+        <div class="mail-hero-art">${heroArt(m)}</div>
+        <span class="mail-hero-kind">${k.label} · ${new Date(m.createdAt).toLocaleString(undefined, { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })}</span>
+      </div>
+      <h3 class="mail-title">${escapeHtml(m.title)}</h3>
+      ${m.kind === 'stock' && d.new ? stockTable(d) : ''}
+      <div class="mail-body">${mailMarkup(m.body)}</div>
+      <div class="mail-actions">${actionsFor(m).map((a, i)=>`<button class="btn ${i ? 'btn-ghost' : 'btn-primary'}" data-mail-act="${escapeHtml(a.act)}">${escapeHtml(a.label)}</button>`).join('')}</div>
+      <button class="mail-delete" data-mail-del="${escapeHtml(m.id)}">Delete</button>`;
+    $('mail-sheet').scrollTop = 0;
+  }
+  function runAction(act){
+    const m = currentId && find(currentId);
+    const go = fn=>{ closeV3Sheets(); setTimeout(fn, 250); };
+    if(act === 'close') return closeV3Sheets();
+    if(act === 'stock' && m) return showMarketDigest(m.data.old || m.data.new, m.data.new);
+    if(act === 'docks') return go(()=>{ renderDocksList(); openSheet('docks-list-sheet'); fetchDocks(true); });
+    if(act === 'hatchery') return go(openHatchery);
+    if(act === 'crew') return go(openCrewSheet);
+    if(act === 'shop') return go(openShop);
+    if(act === 'market') return go(openMarket);
+    if(act === 'leaderboard') return go(openLeaderboard);
+    if(act === 'bag') return go(openBag);
+    if(act === 'account') return go(openAccountDrawer);
+    if(act === 'email') return go(()=>{ openAccountDrawer(); EmailUI.focusEmailCard(); });
+    if(act === 'signup') return go(()=>{ openAccountDrawer(); setAuthMode('signup'); });
+    if(act === 'friends') return go(()=>{ if(session) openFriendsDrawer(); else openAccountDrawer(); });
+    if(act === 'tutorial') return go(()=>Coach.start(true));
+    if(act === 'settings') return go(openSettingsDrawer);
+  }
+
+  document.addEventListener('click', e=>{
+    const row = e.target.closest('[data-mail]');
+    if(row){ showDetail(row.dataset.mail); return; }
+    const f = e.target.closest('[data-mail-filter]');
+    if(f){ filter = f.dataset.mailFilter; render(); return; }
+    if(e.target.closest('[data-mail-back]')){ currentId = null; render(); return; }
+    const a = e.target.closest('[data-mail-act]');
+    if(a){ runAction(a.dataset.mailAct); return; }
+    const del = e.target.closest('[data-mail-del]');
+    if(del){ remove(find(del.dataset.mailDel)); currentId = null; render(); }
+  });
+
+  return { add, open, render, updateBadge, unread, syncSummary, fetchServer, resetServer, markAllRead, isOpen, all };
+})();
+
+/* ---------------------- the fly-in card for new mail ---------------------- */
+const MailFly = (function(){
+  const q = [];
+  let busy = false;
+  function blocked(){
+    return $('topbar').classList.contains('hidden') || document.visibilityState !== 'visible'
+      || $('fishing-overlay').classList.contains('active') || (typeof Coach !== 'undefined' && Coach.active())
+      || $('account-drawer').classList.contains('show') || $('mail-sheet').classList.contains('show')
+      || (()=>{ const sp = $('scode-splash'); return !!sp && !sp.classList.contains('gone'); })();
+  }
+  function queue(m){ q.push(m); pump(); }
+  function pump(){
+    if(busy) return;
+    if(!q.length){ MailBox.updateBadge(); return; }
+    if(blocked()){ MailBox.updateBadge(); setTimeout(pump, 1200); return; }
+    busy = true;
+    let m = q.shift();
+    if(q.length >= 2){ // a pile arrived at once: show this one, then one summary card
+      const rest = q.splice(0);
+      play(m, ()=>play({ kind:'announce', title:`+${rest.length} more in your Mailbox`, more:true }, done));
+    } else play(m, done);
+  }
+  function done(){ busy = false; MailBox.updateBadge(); setTimeout(pump, 250); }
+  function play(m, cb){
+    const k = MAIL_KINDS[m.kind] || MAIL_KINDS.announce;
+    let cancelled = false;
+    const card = document.createElement('div');
+    card.className = 'mail-fly';
+    card.style.setProperty('--mk', k.color);
+    card.innerHTML = `<span class="mail-ico">${ico(m.more ? 'i-sparkle' : k.icon)}</span>
+      <span class="mail-fly-text"><em>${m.more ? 'Mailbox' : 'New · ' + k.label}</em><b>${escapeHtml(m.title)}</b></span>`;
+    document.body.appendChild(card);
+    const target = $('mail-btn').getBoundingClientRect();
+    const r = card.getBoundingClientRect();
+    const dx = target.left + target.width / 2 - (r.left + r.width / 2);
+    const dy = target.top + target.height / 2 - (r.top + r.height / 2);
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(navigator.vibrate) try{ navigator.vibrate(12); }catch(e){}
+    const enter = card.animate([
+      { transform:'translate(-50%, -30px) scale(.7)', opacity:0 },
+      { transform:'translate(-50%, 4px) scale(1.03)', opacity:1, offset:.7 },
+      { transform:'translate(-50%, 0) scale(1)', opacity:1 }
+    ], { duration: reduce ? 1 : 420, easing:'cubic-bezier(.2,.9,.25,1)', fill:'forwards' });
+    enter.onfinish = ()=>{
+      setTimeout(()=>{
+        if(cancelled) return;
+        const fly = card.animate([
+          { transform:'translate(-50%, 0) scale(1)', opacity:1 },
+          { transform:`translate(calc(-50% + ${dx * .55}px), ${dy * .35 - 40}px) scale(.55)`, opacity:1, offset:.55 },
+          { transform:`translate(calc(-50% + ${dx}px), ${dy}px) scale(.08)`, opacity:.2 }
+        ], { duration: reduce ? 1 : 640, easing:'cubic-bezier(.55,0,.35,1)', fill:'forwards' });
+        fly.onfinish = ()=>{
+          if(cancelled) return;
+          card.remove();
+          const btn = $('mail-btn');
+          btn.classList.remove('mail-bump'); void btn.offsetWidth; btn.classList.add('mail-bump');
+          MailBox.updateBadge();
+          const b = $('mail-count'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+          setTimeout(cb, 380);
+        };
+      }, m.more ? 900 : 1500);
+    };
+    card.addEventListener('click', ()=>{ cancelled = true; card.remove(); q.length = 0; busy = false; MailBox.updateBadge(); MailBox.open(m.more ? null : m.id); }, { once:true });
+  }
+  return { queue, pump };
+})();
+$('mail-btn').addEventListener('click', ()=>MailBox.open());
+$('mail-readall').addEventListener('click', ()=>MailBox.markAllRead());
+MailBox.updateBadge();
+
+
+/* =====================================================================
+   v4.0 ACCOUNTS + EMAIL, FISH OF THE DAY, ARRIVAL
+   ===================================================================== */
+const V4_FIRST_VISIT = (()=>{ try{ return !localStorage.getItem('driftline_last_version') && !localStorage.getItem('driftline_tutorial_seen'); }catch(e){ return false; } })();
+
+function setAuthMode(mode){
+  const tab = document.querySelector(`.seg-tab[data-auth="${mode}"]`);
+  if(tab && !tab.classList.contains('active')) tab.click();
+  EmailUI.onModeChange();
+}
+
+/* ------------------------------ sign up / sign in ------------------------------ */
+let signupState = { codeSent:false, email:'', username:'' };
+async function handleAuthSubmit(){
+  if(!window.DriftlineCloud){ $('account-error').textContent = 'Still connecting. Try again in a moment.'; return; }
+  const username = $('account-username').value.trim();
+  const pin = $('account-pin').value;
+  const errEl = $('account-error');
+  const btn = $('account-submit');
+  errEl.textContent = '';
+  btn.disabled = true;
+  const label = btn.textContent;
+  btn.textContent = 'Please wait…';
+  try{
+    let result;
+    if(authMode === 'signup'){
+      const email = $('account-email').value.trim();
+      const news = $('account-news').checked;
+      if(username.length < 3) throw new Error('Pick a username with at least 3 characters.');
+      if(!/^\d{6}$/.test(pin)) throw new Error('Your PIN must be exactly 6 digits.');
+      if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(email)) throw new Error('Enter your email so you can get back in if you forget your PIN.');
+      if(!signupState.codeSent || signupState.email !== email || signupState.username !== username){
+        const r = await window.DriftlineCloud.signupCode(username, email);
+        if(r && r.sent){
+          signupState = { codeSent:true, email, username };
+          $('signup-code-wrap').classList.remove('hidden');
+          $('signup-code-note').textContent = `We emailed a 6-digit code to ${email}. It works for 15 minutes (check your junk folder too).`;
+          setTimeout(()=>$('account-code').focus(), 50);
+          return;
+        }
+      }
+      result = await window.DriftlineCloud.signUp(username, pin, loadBag(), shopState, email, $('account-code').value.trim(), news);
+    } else {
+      result = await window.DriftlineCloud.signIn(username, pin);
+    }
+    await afterAuthSuccess(result);
+    signupState = { codeSent:false, email:'', username:'' };
+  }catch(e){
+    errEl.textContent = (e && e.message) ? e.message : 'Something went wrong. Try again.';
+  }finally{
+    btn.disabled = false;
+    EmailUI.onModeChange();
+  }
+}
+// afterAuthSuccess also refreshes the mailbox and email card now
+const _v3AfterAuthSuccess = afterAuthSuccess;
+afterAuthSuccess = async function(result){
+  await _v3AfterAuthSuccess(result);
+  try{ MailBox.resetServer(); EmailUI.invalidate(); pollPlay(); }catch(e){}
+  try{ if(authMode === 'signup') localStorage.setItem('driftline_email_nudged', '1'); }catch(e){}
+};
+const _v3HandleSignOut = handleSignOut;
+handleSignOut = function(silent){
+  _v3HandleSignOut(silent);
+  try{ MailBox.resetServer(); EmailUI.invalidate(); $('account-btn').classList.remove('needs-email'); }catch(e){}
+};
+
+/* ------------------------------ email in Account ------------------------------ */
+const EmailUI = (function(){
+  let info = null, loading = null, linkStep = 'idle', linkEmail = '';
+  const PREFS = [
+    ['announcements', 'News & announcements', 'New features, events and anything big'],
+    ['daily', 'The Daily Catch', 'Each morning: the Fish of the Day and yesterday’s top anglers'],
+    ['weekly', 'Weekly Recap', 'Your week: fish, points and rank, every Monday'],
+    ['battles', 'Battle alerts', 'When a friend challenges you and when a battle ends'],
+    ['sales', 'Fish Market sales', 'When someone buys a fish you listed']
+  ];
+  function invalidate(){ info = null; linkStep = 'idle'; if($('account-drawer').classList.contains('show')) render(); }
+  async function load(){
+    if(!session || !window.DriftlineCloud) return null;
+    if(loading) return loading;
+    loading = window.DriftlineCloud.emailGet().then(r=>{ info = r; return r; }).catch(()=>null).finally(()=>{ loading = null; });
+    return loading;
+  }
+  function onModeChange(){
+    const signup = authMode === 'signup';
+    $('signup-extra').classList.toggle('hidden', !signup);
+    $('forgot-pin-btn').classList.toggle('hidden', signup);
+    if(!signup) $('signup-code-wrap').classList.add('hidden');
+    else $('signup-code-wrap').classList.toggle('hidden', !signupState.codeSent);
+    $('account-submit').textContent = signup ? (signupState.codeSent ? 'Create Account' : 'Email Me a Code') : 'Sign In';
+    $('account-pin-label').textContent = signup ? 'Pick a 6-digit PIN' : '6-digit PIN';
+  }
+  async function render(){
+    const card = $('email-card');
+    if(!card || !session) return;
+    if(!info){ card.innerHTML = '<div class="em-card em-loading">Loading email settings…</div>'; await load(); }
+    if(!info){ card.innerHTML = '<div class="em-card"><b>Email</b><p class="em-note">Connect to the game servers to manage your email.</p></div>'; return; }
+    $('account-btn').classList.toggle('needs-email', !info.verified);
+    if(!info.verified || linkStep !== 'idle'){
+      const changing = info.verified;
+      card.innerHTML = `<div class="em-card em-add">
+        <div class="em-head">${ico('i-gift')}<div><b>${changing ? 'Change your email' : 'Add your email'}</b>
+          <span>${changing ? 'We’ll send a code to the new address.' : 'Get <b>50 Chum Coins</b>, reset your PIN yourself if you forget it, and pick which emails you want.'}</span></div></div>
+        ${linkStep === 'code' ? `
+          <p class="em-note">We sent a 6-digit code to <b>${escapeHtml(linkEmail)}</b>. It works for 15 minutes.</p>
+          <input type="tel" id="em-code" inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="one-time-code">
+          <button class="btn btn-primary" id="em-verify">Confirm Email</button>
+          <button class="linkish" id="em-restart">Use a different email</button>`
+        : `<input type="email" id="em-input" placeholder="you@example.com" autocomplete="email" autocapitalize="off" inputmode="email" value="${escapeHtml(linkEmail)}">
+          <button class="btn btn-primary" id="em-send">Email Me a Code</button>
+          ${changing ? '<button class="linkish" id="em-cancel">Cancel</button>' : ''}`}
+        <div class="em-error" id="em-error"></div>
+      </div>`;
+      return;
+    }
+    card.innerHTML = `<div class="em-card">
+      <div class="em-head">${ico('i-flag')}<div><b>Email settings</b><span>${escapeHtml(info.email)} <i class="em-ok">✓ confirmed</i></span></div>
+        <button class="linkish" id="em-change">Change</button></div>
+      <p class="em-note">Choose what we email you. PIN reset codes are always sent. Everything also lands in your Mailbox.</p>
+      ${PREFS.map(([k, t, d])=>`<label class="em-pref"><span><b>${t}</b><small>${d}</small></span>
+        <input type="checkbox" class="em-toggle" data-pref="${k}" ${info.prefs[k] ? 'checked' : ''}><i class="em-switch"></i></label>`).join('')}
+      <button class="linkish" id="em-none">Turn all off</button>
+    </div>`;
+  }
+  async function send(){
+    const email = ($('em-input').value || '').trim();
+    const err = $('em-error'); err.textContent = '';
+    if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(email)){ err.textContent = 'Enter a real email address.'; return; }
+    const b = $('em-send'); b.disabled = true; b.textContent = 'Sending…';
+    try{ await window.DriftlineCloud.emailStart(email); linkEmail = email; linkStep = 'code'; render(); setTimeout(()=>$('em-code') && $('em-code').focus(), 50); }
+    catch(e){ err.textContent = e.message; b.disabled = false; b.textContent = 'Email Me a Code'; }
+  }
+  async function verify(){
+    const err = $('em-error'); err.textContent = '';
+    const b = $('em-verify'); b.disabled = true;
+    try{
+      const r = await window.DriftlineCloud.emailVerify(linkEmail, $('em-code').value.trim());
+      if(typeof r.coinsSpent === 'number') applyServerCoinsSpent(r.coinsSpent);
+      info = { email:r.email, verified:true, prefs:r.prefs, available:true };
+      linkStep = 'idle'; linkEmail = '';
+      render();
+      showToast(r.reward ? `Email confirmed! +${r.reward} Chum Coins.` : 'Email updated.');
+      pollPlay();
+    }catch(e){ err.textContent = e.message; b.disabled = false; }
+  }
+  async function setPref(k, v){
+    const prefs = {}; prefs[k] = v;
+    try{ const r = await window.DriftlineCloud.emailPrefs(prefs); info.prefs = r.prefs; }
+    catch(e){ showToast(e.message); render(); }
+  }
+  async function allOff(){
+    const prefs = {}; PREFS.forEach(([k])=>prefs[k] = false);
+    try{ const r = await window.DriftlineCloud.emailPrefs(prefs); info.prefs = r.prefs; render(); showToast('All optional emails are off.'); }catch(e){ showToast(e.message); }
+  }
+  function focusEmailCard(){
+    setTimeout(()=>{ const c = $('email-card'); if(c) c.scrollIntoView({ behavior:'smooth', block:'center' }); const i = $('em-input'); if(i) i.focus({ preventScroll:true }); }, 450);
+  }
+  function nudge(linked){
+    $('account-btn').classList.toggle('needs-email', !linked);
+    if(linked) return;
+    let done = false;
+    try{ done = localStorage.getItem('driftline_email_nudged') === '1'; }catch(e){}
+    if(done) return;
+    try{ localStorage.setItem('driftline_email_nudged', '1'); }catch(e){}
+    MailBox.add({ key:'add-email', kind:'account', title:'Add your email: get 50 Chum Coins',
+      body:'Driftline accounts now have an email. Add yours to:\n\n- get **50 Chum Coins** right away\n- reset your PIN yourself if you ever forget it\n- choose which updates you want (news, the Daily Catch, your Weekly Recap, alerts), or none at all\n\nWe never share or sell your email.',
+      data:{ actions:[{ label:'Add my email', act:'email' }] } });
+  }
+  document.addEventListener('click', e=>{
+    const t = e.target;
+    if(t.closest('#em-send')) send();
+    else if(t.closest('#em-verify')) verify();
+    else if(t.closest('#em-restart')){ linkStep = 'start'; render(); }
+    else if(t.closest('#em-change')){ linkStep = 'start'; linkEmail = ''; render(); }
+    else if(t.closest('#em-cancel')){ linkStep = 'idle'; render(); }
+    else if(t.closest('#em-none')) allOff();
+  });
+  document.addEventListener('change', e=>{
+    const t = e.target.closest('.em-toggle');
+    if(t) setPref(t.dataset.pref, t.checked);
+  });
+  document.addEventListener('input', e=>{
+    if(e.target.id === 'em-code' || e.target.id === 'account-code' || e.target.id === 'forgot-code' || e.target.id === 'forgot-pin')
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+  });
+  return { render, invalidate, onModeChange, focusEmailCard, nudge };
+})();
+
+// the account drawer draws the email card whenever it opens
+const _v3RenderAccountDrawer = renderAccountDrawer;
+renderAccountDrawer = function(){
+  _v3RenderAccountDrawer();
+  if(session){ EmailUI.render(); $('forgot-panel').classList.add('hidden'); }
+  else { EmailUI.onModeChange(); }
+};
+
+/* ------------------------------ forgot PIN ------------------------------ */
+const ForgotPin = (function(){
+  let step = 1, username = '';
+  function show(){
+    step = 1;
+    $('account-signed-out').classList.add('hidden');
+    $('forgot-panel').classList.remove('hidden');
+    $('forgot-step2').classList.add('hidden');
+    $('forgot-username').value = $('account-username').value;
+    $('forgot-sub').textContent = 'Enter your username. We’ll email a code to the address on your account.';
+    $('forgot-submit').textContent = 'Email Me a Code';
+    $('forgot-error').textContent = '';
+  }
+  function hide(){
+    $('forgot-panel').classList.add('hidden');
+    $('account-signed-out').classList.remove('hidden');
+  }
+  async function submit(){
+    const err = $('forgot-error'); err.textContent = '';
+    const b = $('forgot-submit'); b.disabled = true;
+    try{
+      if(step === 1){
+        username = $('forgot-username').value.trim();
+        if(!username) throw new Error('Enter your username.');
+        const r = await window.DriftlineCloud.pinForgot(username);
+        step = 2;
+        $('forgot-step2').classList.remove('hidden');
+        $('forgot-sub').textContent = `We sent a code to ${r.hint}. Enter it with a new 6-digit PIN.`;
+        b.textContent = 'Set New PIN';
+        setTimeout(()=>$('forgot-code').focus(), 50);
+      } else {
+        const pin = $('forgot-pin').value;
+        if(!/^\d{6}$/.test(pin)) throw new Error('Your new PIN must be exactly 6 digits.');
+        const result = await window.DriftlineCloud.pinReset(username, $('forgot-code').value.trim(), pin);
+        authMode = 'signin';
+        hide();
+        await afterAuthSuccess(result);
+        showToast('PIN changed. You’re signed in.');
+      }
+    }catch(e){ err.textContent = e.message; }
+    b.disabled = false;
+  }
+  $('forgot-pin-btn').addEventListener('click', show);
+  $('forgot-back').addEventListener('click', hide);
+  $('forgot-submit').addEventListener('click', submit);
+  return { show, hide };
+})();
+
+/* ------------------------------ unsubscribe links ------------------------------ */
+(function handleUnsubscribeLink(){
+  let token = null;
+  try{ token = new URLSearchParams(location.search).get('unsub'); }catch(e){}
+  if(!token) return;
+  try{ history.replaceState(null, '', location.pathname + location.hash); }catch(e){}
+  const run = async (tries)=>{
+    if(!window.DriftlineCloud){ if(tries < 20) setTimeout(()=>run(tries + 1), 500); return; }
+    try{
+      await window.DriftlineCloud.discover();
+      const r = await window.DriftlineCloud.unsubscribe(token);
+      showToast(`You’re unsubscribed${r.displayName ? ', ' + r.displayName : ''}. Driftline won’t email you news, recaps or alerts. Turn any back on in Account › Email settings.`);
+    }catch(e){
+      showToast(e && e.offline ? 'The game servers are asleep right now. Open the unsubscribe link again later (after 7 AM).' : (e.message || 'That unsubscribe link didn’t work.'));
+    }
+  };
+  setTimeout(()=>run(0), 1800);
+})();
+
+/* ------------------------------ Fish of the Day ------------------------------ */
+const FOTD_CHANCE = 0.05;
+function fotdDay(t){ return new Date((t || Date.now()) - 8 * 3600e3).toISOString().slice(0, 10); }
+function fnv1a(s){
+  let h = 0x811c9dc5;
+  for(const c of new TextEncoder().encode(s)){ h ^= c; h = Math.imul(h, 0x01000193) >>> 0; }
+  return h >>> 0;
+}
+let FOTD_POOL = null;
+function fishOfTheDay(){
+  if(!FOTD_POOL) FOTD_POOL = FISH_DATA.hard.map(n=>[n, 'hard']).concat(FISH_DATA.rare.map(n=>[n, 'rare']));
+  const day = fotdDay();
+  const [name, tier] = FOTD_POOL[fnv1a('fotd:' + day) % FOTD_POOL.length];
+  return { day, name, tier };
+}
+function renderFotdChip(){
+  const chip = $('fotd-chip');
+  if(!chip) return;
+  const f = fishOfTheDay();
+  if(chip.dataset.day === f.day) return;
+  chip.dataset.day = f.day;
+  chip.style.setProperty('--tier', tierMeta(f.tier).hex);
+  chip.innerHTML = `${fishImg(f.name, f.tier, 'fotd-fish', 56, 28)}<span><em>Fish of the Day</em><b>${escapeHtml(f.name)}</b></span><i>+5%</i>`;
+}
+$('fotd-chip').addEventListener('click', ()=>{
+  const f = fishOfTheDay();
+  showToast(`Fish of the Day: the ${f.name} (${tierMeta(f.tier).label}). Every fish you land today has an extra 5% chance to be one. A new one at midnight.`);
+});
+setInterval(renderFotdChip, 60000);
+
+/* ------------------------------ arrival ------------------------------ */
+function addStockReportMail(oldPrices, newPrices){
+  const tiers = ['common','hard','rare','superrare','ultimate','abyssal'];
+  let best = null;
+  tiers.forEach(tk=>{ const a = oldPrices[tk] || newPrices[tk], b = newPrices[tk]; const ch = a ? (b - a) / a : 0; if(!best || Math.abs(ch) > Math.abs(best.ch)) best = { tk, ch }; });
+  const t = tierMeta(best.tk);
+  const ch = formatPctChange(oldPrices[best.tk] || newPrices[best.tk], newPrices[best.tk]);
+  const steady = ch.dir === 'flat';
+  MailBox.add({ kind:'stock', title: steady ? 'Stock Report: prices are steady' : `Stock Report: ${t.label} ${ch.text}`,
+    body: steady ? 'Fish Market prices barely moved this time.\n\nPrices update every two hours. Sell when your rarity is up, buy when it\u2019s down.'
+      : `Fish Market prices just moved. The biggest change was **${t.label}** at **${ch.text}**.\n\nPrices update every two hours. Sell when your rarity is up, buy when it\u2019s down.`,
+    data:{ old:oldPrices, new:newPrices, actions:[{ label:'Open the Fish Market', act:'market' }, { label:'Full report', act:'stock' }] } });
+}
+function checkVersionPopup(){
+  let lastSeen = null;
+  try{ lastSeen = localStorage.getItem('driftline_last_version'); localStorage.setItem('driftline_last_version', GAME_VERSION); }catch(e){}
+  if(!lastSeen || lastSeen === GAME_VERSION) return;
+  MailBox.add({ key:'update-' + GAME_VERSION, kind:'update', title:`What’s new in Driftline ${GAME_VERSION}`,
+    body: GAME_VERSION_CHANGELOG.map(l=>'- ' + l).join('\n'), data:{ actions:[{ label:'Try the new tutorial', act:'tutorial' }] } });
+}
+const V4_GUIDES = [
+  ['guide-fishing', 'How fishing works', 'Glowing circles on the map are **hotspots**. Stand inside one and tap **Cast Your Line**: smaller circles have better odds of rare fish. New hotspots appear every 30 minutes.\n\nThe **bite chance** on the cast panel is your odds right now. Every rod level adds +1%, and so does fishing near your crew’s docks (+5%).\n\nEvery catch earns points and the same number of Chum Coins.', 'close', 'Go fishing'],
+  ['guide-docks', 'Docks and bait', 'The anchor pins are real **piers, marinas, beaches and tackle shops**, plus drift buoys. Walk within 120 m and tap one to visit it for 2 to 4 free bait, sometimes coins, and sometimes an egg. Each dock restocks 5 minutes after you visit.\n\n**Bait** goes on your next cast:\n- Worm: +5% bite chance\n- Shrimp: +10%, and rarer fish are more likely\n- Glow Lure: +15%, and much better rare odds', 'docks', 'Find docks near me'],
+  ['guide-eggs', 'Eggs and the Hatchery', 'Docks sometimes give you an **egg**. Your first three eggs incubate while you walk (only walking speed counts). Carry one **1, 3 or 5 km** and it hatches into a fish worth **double points**. Longer walks hatch rarer fish.', 'hatchery', 'Open the Hatchery'],
+  ['guide-crews', 'Crews', 'Join **Coral, Tide or Storm**. Every dock you visit makes your crew’s hold on it stronger, or wears down a rival crew until yours takes it over. Fish within 150 m of a dock your crew holds for **+5% bite chance**. You can switch crews once a week.', 'crew', 'Pick a crew'],
+  ['guide-raids', 'Boss Raids', 'Every couple of hours a **boss fish** takes over some docks (look for the crown). Everyone nearby fights the same boss. When it goes down, everyone who helped gets it in their bag at **3× points**, plus coins.\n\nYou get one free Raid Pass a day. Bait hits harder in raids.', 'docks', 'Look for bosses'],
+  ['guide-traps', 'Traps and the Gold Pot', 'From the bobber button you can set:\n- a **Prawn Trap** (1 hour, 1 to 5 catches)\n- a **Crab Trap** (2 hours, 3 to 10 catches)\n- a **Gold Pot** (3 hours, 5 to 20 Chum Coins)\n\nThey work while you do other things.', 'close', 'Got it'],
+  ['guide-shop', 'Tackle Shop and Chum Coins', 'You earn **1 Chum Coin for every point** you catch. Spend them in the **Tackle Shop** (menu button) on bait, Raid Passes, lures that boost your odds for a while, **rod tokens** that skip a rod level, and skins for your hook, line and map marker.', 'shop', 'Open the Tackle Shop'],
+  ['guide-market', 'The Fish Market', 'Buy fish straight from the game, or trade with other players: list a fish from your bag at your own price, or buy someone else’s. Prices for each rarity move every two hours, and the **Stock Report** in your Mailbox tells you when.', 'market', 'Open the Fish Market'],
+  ['guide-friends', 'Friends and Battles', 'Add friends by username in **Account › Friends**, then challenge one to a **battle**: whoever catches the most points before time runs out wins. Pick 30 minutes up to 3 days, and hidden, halfway or live scores.', 'friends', 'Open Friends'],
+  ['guide-fotd', 'Fish of the Day', 'Each day one Hard Catch or Rare fish is the **Fish of the Day** (shown at the top of the map). Every fish you land that day has an extra **5% chance** to be it. A new one starts at midnight.', 'close', 'Go fishing']
+];
+function addGuides(){
+  V4_GUIDES.slice().reverse().forEach(([key, title, body, act, label], i)=>{
+    MailBox.add({ key, kind:'guide', title, body, read:true, createdAt:Date.now() - 60000 - i * 1000, data:{ actions:[{ label, act }] } }, { animate:false });
+  });
+}
+function v4Arrival(){
+  try{ localStorage.setItem('driftline_has_played', '1'); }catch(e){}
+  renderFotdChip();
+  MailBox.updateBadge();
+  if(V4_FIRST_VISIT){
+    addGuides();
+    // the welcome note arrives (with the fly-in) once the tutorial is done or skipped
+    Coach.afterwards(()=>MailBox.add({ key:'welcome', kind:'welcome', title:'Welcome to Driftline!',
+      body:'You’re fishing real places now. A few tips to start:\n\n- Stand in a glowing hotspot for better odds\n- Visit docks (anchor pins) for free bait\n- Make a free account so your fish are saved\n\nHow-to guides for everything are in this Mailbox under **Guides**, whenever you want them.',
+      data:{ actions: session ? [{ label:'Go fishing', act:'close' }] : [{ label:'Create a free account', act:'signup' }, { label:'Go fishing', act:'close' }] } }));
+  } else {
+    addGuides();
+    let had = false;
+    try{ had = localStorage.getItem('driftline_v4_launch') === '1'; localStorage.setItem('driftline_v4_launch', '1'); }catch(e){}
+    if(!had){
+      MailBox.add({ key:'launch-v4-mailbox', kind:'launch', title:'Meet your Mailbox',
+        body:'Stock reports, updates, sales, battle results and raid rewards used to pop up as soon as you opened Driftline. Now they fly in here, so you get straight to fishing.\n\nAnything we email you also gets a copy here, and the **Guides** tab explains every part of the game whenever you want it.',
+        data:{ actions:[{ label:'Try the new tutorial', act:'tutorial' }] } });
+      MailBox.add({ key:'launch-v4-fotd', kind:'launch', title:'New: Fish of the Day',
+        body:`Today’s Fish of the Day is the **${fishOfTheDay().name}**. Every fish you land today has an extra **5% chance** to be one. Look for it at the top of the map. A new one starts every midnight.`,
+        data:{ actions:[{ label:'Go fishing', act:'close' }] } });
+    }
+  }
+}
+const _v3BeginGame = beginGame;
+beginGame = function(pt, accuracy){
+  _v3BeginGame(pt, accuracy);
+  try{ v4Arrival(); }catch(e){ console.error(e); }
+};
+
+// coming back with location already allowed: skip the start screen tap
+(async function autoStartReturning(){
+  try{
+    if(localStorage.getItem('driftline_has_played') !== '1' || !navigator.permissions || !window.isSecureContext) return;
+    const st = await navigator.permissions.query({ name:'geolocation' });
+    if(st.state !== 'granted') return;
+    const go = ()=>{
+      if(!$('start-screen').classList.contains('hidden') && !$('use-location-btn').disabled) requestLocation($('use-location-btn'));
+    };
+    const wait = ()=>{ const sp = $('scode-splash'); if(!sp || sp.classList.contains('gone')) go(); else setTimeout(wait, 120); };
+    setTimeout(wait, 200);
+  }catch(e){}
+})();
+// tapping Sign In / Sign Up shows or hides the email part of the form
+document.querySelectorAll('.seg-tab[data-auth]').forEach(t=>t.addEventListener('click', ()=>EmailUI.onModeChange()));
+
+
+/* =====================================================================
+   v4.0 HANDS-ON TUTORIAL ("Coach")
+   Short and interactive: the player really does each thing (cast, open the
+   bag, open docks, peek at the menu, open the mailbox, save progress) and the
+   coach waits for it. The first cast is a sure catch. Skippable any time.
+   Everything else is explained by the Guides in the Mailbox.
+   ===================================================================== */
+const Coach = (function(){
+  const KEY = 'driftline_coach_v4';
+  const isOpen = sel=>{ const e = document.querySelector(sel); return !!e && (e.classList.contains('show') || e.classList.contains('open')); };
+  let castSeen = false;
+  const STEPS = [
+    { id:'cast', target:'#cast-btn', title:'Make your first cast', text:'Tap **Cast Your Line**. Your first one is a sure catch.',
+      enter(){ castSeen = false; forced = true; },
+      done(){ const active = $('fishing-overlay').classList.contains('active'); if(active) castSeen = true; return castSeen && !active && !$('result-card').classList.contains('show'); } },
+    { id:'bag', target:'#bag-btn', title:'Nice catch!', text:'Every fish you land goes into your **Bag**. Tap it.', done:()=>isOpen('#bag-drawer') },
+    { id:'bag2', target:'#bag-close', title:'Your collection', text:'Fish are sorted by rarity, and the **Field Guide** tab shows every species to hunt for. Close the bag when you’re ready.', done:()=>!isOpen('#bag-drawer') },
+    { id:'bobber', target:'#modes-dial-btn', title:'What’s nearby', text:'This bobber holds your **docks, eggs, crew and traps**. Tap it.', done:()=>isOpen('.dial[data-dial="modes"]') },
+    { id:'docks', target:'#docks-dial-item', title:'Nearby docks', text:'Docks are real piers, marinas, beaches and tackle shops. Tap **Nearby Docks**.', done:()=>isOpen('#docks-list-sheet') },
+    { id:'docks2', target:'#docks-list-sheet .v3-close', title:'Free bait', text:'Walk within **120 m** of a dock and tap it for free bait, coins and sometimes an egg. Close this list when you’re done.', done:()=>!document.querySelector('.v3-sheet.show') },
+    { id:'menu', target:'#menu-dial-btn', title:'The menu', text:'The **Leaderboard**, **Tackle Shop** and **Fish Market** live here. Tap to peek.', done:()=>isOpen('.dial[data-dial="menu"]') },
+    { id:'menu2', target:null, place:'top', title:'Come back any time', text:'Tap any of these later. For now, tap the dark area to close the menu.', done:()=>!document.querySelector('.dial.open') },
+    { id:'mail', target:'#mail-btn', title:'Your Mailbox', text:'Reports, news, rewards and how-to guides land here, so nothing pops up in your way. Tap it.', done:()=>isOpen('#mail-sheet') },
+    { id:'mail2', target:'[data-mail-filter="guides"]', title:'Guides any time', text:'The **Guides** tab explains docks, eggs, crews, raids and everything else, whenever you want.', next:'Got it',
+      exit(){ closeV3Sheets(); } },
+    { id:'account', target:'#account-btn', skip:()=>!!session, title:'Save your fish', text:'Last step: make a **free account** so your catches are saved and you can join crews, raids and the leaderboard.',
+      buttons:[['Create account', 'signup'], ['Later', 'end']] }
+  ];
+  let i = -1, running = false, pending = false, forced = false, timer = null, raf = 0, steps = [], detour = null;
+  const DETOURS = [['#shop-fullscreen', '#shop-close', 'the Tackle Shop'], ['#leaderboard-fullscreen', '#leaderboard-fullscreen .lb-close', 'the Leaderboard'],
+                   ['#market-fullscreen', '#market-close', 'the Fish Market'], ['#account-drawer', '#account-close', 'your Account'], ['#settings-drawer', '#settings-close', 'Settings']];
+  function findDetour(){
+    const s = steps[i];
+    if(s && s.id === 'account') return null;
+    for(const d of DETOURS) if(isOpen(d[0])) return d;
+    return null;
+  }
+  const after = [];
+
+  function el(){ return $('coach'); }
+  function fmt(s){ return escapeHtml(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); }
+  function seen(){ try{ return localStorage.getItem(KEY) === '1'; }catch(e){ return true; } }
+  function start(manual){
+    if(running) return;
+    pending = false;
+    closeDials(); closeV3Sheets();
+    try{ closeBag(); closeAccountDrawer(); closeSettingsDrawer(); }catch(e){}
+    steps = STEPS.filter(s=>!(s.skip && s.skip()));
+    running = true; i = -1;
+    el().classList.add('show');
+    next();
+    clearInterval(timer);
+    timer = setInterval(check, 160);
+    track();
+  }
+  function next(){
+    const prev = steps[i];
+    if(prev && prev.exit) prev.exit();
+    i++;
+    if(i >= steps.length){ end(true); return; }
+    const s = steps[i];
+    if(s.enter) s.enter();
+    render();
+  }
+  function check(){
+    if(!running) return;
+    const d = findDetour();
+    if(d !== detour){ detour = d; render(); }
+    if(detour) return;
+    const s = steps[i];
+    if(s && s.done && s.done()) next();
+  }
+  function render(){
+    const s = detour ? { title:'Have a look around!', text:`When you\u2019re done with ${detour[2]}, close it to carry on with the tutorial.`, target:detour[1] } : steps[i];
+    const box = $('coach-card');
+    box.innerHTML = `
+      <div class="coach-dots">${steps.map((_, k)=>`<i class="${k < i ? 'done' : k === i ? 'on' : ''}"></i>`).join('')}</div>
+      ${s.title ? `<h4>${fmt(s.title)}</h4>` : ''}
+      <p>${fmt(s.text)}</p>
+      <div class="coach-btns">
+        ${s.buttons ? s.buttons.map(([l, a], k)=>`<button class="${k ? 'coach-ghost' : 'coach-pri'}" data-coach="${a}">${l}</button>`).join('')
+          : s.next ? `<button class="coach-pri" data-coach="next">${s.next}</button>` : ''}
+        ${s.buttons ? '' : '<button class="coach-skip" data-coach="end">Skip tutorial</button>'}
+      </div>`;
+    box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop');
+    place();
+  }
+  function place(){
+    if(!running) return;
+    const s = detour ? { target:detour[1] } : steps[i];
+    const ring = $('coach-ring'), box = $('coach-card');
+    const t = s && s.target ? document.querySelector(s.target) : null;
+    const r = t ? t.getBoundingClientRect() : null;
+    const visible = r && r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight;
+    const vw = innerWidth, vh = innerHeight;
+    const bw = Math.min(330, vw - 24);
+    box.style.width = bw + 'px';
+    if(visible){
+      const pad = 7;
+      ring.style.display = 'block';
+      ring.style.left = (r.left - pad) + 'px'; ring.style.top = (r.top - pad) + 'px';
+      ring.style.width = (r.width + pad * 2) + 'px'; ring.style.height = (r.height + pad * 2) + 'px';
+      ring.style.borderRadius = Math.min(28, (r.height + pad * 2) / 2) + 'px';
+      const bh = box.offsetHeight;
+      const below = r.top + r.height / 2 < vh / 2;
+      let top = below ? r.bottom + 18 : r.top - bh - 18;
+      top = Math.max(12, Math.min(vh - bh - 12, top));
+      let left = r.left + r.width / 2 - bw / 2;
+      left = Math.max(12, Math.min(vw - bw - 12, left));
+      box.style.left = left + 'px'; box.style.top = top + 'px';
+      box.dataset.arrow = below ? 'up' : 'down';
+      box.style.setProperty('--ax', Math.max(18, Math.min(bw - 18, r.left + r.width / 2 - left)) + 'px');
+    } else {
+      ring.style.display = 'none';
+      box.dataset.arrow = '';
+      box.style.left = ((vw - bw) / 2) + 'px';
+      box.style.top = (s && s.place === 'top' ? Math.max(14, (window.visualViewport ? 0 : 0) + 14 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-t')) || 0)) : (vh - box.offsetHeight) / 2) + 'px';
+    }
+    el().classList.toggle('dim', !!visible);
+  }
+  function track(){ cancelAnimationFrame(raf); const loop = ()=>{ if(!running) return; place(); raf = requestAnimationFrame(loop); }; raf = requestAnimationFrame(loop); }
+  function end(finished){
+    if(!running) return;
+    const s = steps[i];
+    if(s && s.exit) s.exit();
+    running = false; forced = false;
+    clearInterval(timer); cancelAnimationFrame(raf);
+    el().classList.remove('show', 'dim');
+    try{ localStorage.setItem(KEY, '1'); markTutorialSeen(); }catch(e){}
+    if(finished) showToast('You’re all set. Tight lines! \u{1F3A3}');
+    while(after.length){ try{ after.shift()(); }catch(e){} }
+    MailFly.pump();
+  }
+  function afterwards(fn){ if(running || pending) after.push(fn); else fn(); }
+  function takeForcedCatch(){ if(running && forced && steps[i] && steps[i].id === 'cast'){ forced = false; return true; } return false; }
+  function autoStart(){
+    if(seen()) return;
+    if(!V4_FIRST_VISIT){ try{ localStorage.setItem(KEY, '1'); }catch(e){} return; }
+    pending = true;
+    setTimeout(()=>start(false), 900);
+  }
+  document.addEventListener('click', e=>{
+    const b = e.target.closest('[data-coach]');
+    if(!b) return;
+    const a = b.dataset.coach;
+    if(a === 'next') next();
+    else if(a === 'end') end(steps[i] && steps[i].id === 'account');
+    else if(a === 'signup'){ end(true); openAccountDrawer(); setAuthMode('signup'); }
+  });
+  window.addEventListener('resize', place);
+  return { start, end, active:()=>running, afterwards, takeForcedCatch, autoStart };
+})();
+// the old card-by-card tour is replaced by the coach
+function maybeAutoStartTutorial(){ Coach.autoStart(); }
+function startTutorial(){ Coach.start(true); }
 
 </script>
 </body>

@@ -14,7 +14,7 @@ from collections import defaultdict
 
 from aiohttp import web, ClientSession, ClientTimeout
 
-VERSION = "3.2"
+VERSION = "4.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, ".."))
 P = lambda *a: os.path.join(HERE, *a)
@@ -484,6 +484,13 @@ def api_signup(body, ip):
         raise ApiError(429, "Too many new accounts from this connection. Try again later.")
     if q1("SELECT 1 FROM players WHERE uid=?", uid):
         raise bad("That username is already taken.")
+    email = None
+    if email_mode() or body.get("email"):
+        email = clean_email(body.get("email"))
+        if q1("SELECT 1 FROM player_email WHERE email=?", email):
+            raise bad("That email is already linked to another Driftline account.")
+        if email_mode():
+            check_code(email, "signup", body.get("code"))
     t = now()
     bag = sanitize_guest_bag(body.get("guestBag"))
     shop = {"coinsSpent": 0, "ownedCosmetics": json.loads(json.dumps(DEFAULT_OWNED)),
@@ -511,8 +518,12 @@ def api_signup(body, ip):
                 shop["equipped"][type_] = want
     data = {"bag": bag, "shop": shop, "prawn": None, "crab": None, "gold": None, "battles": None,
             "friends": [], "incomingRequests": [], "outgoingRequests": [], "play": default_play()}
+    if email:
+        data["emailRewarded"] = True  # new accounts start with an email, so no add-email reward
     db.execute("INSERT INTO players VALUES(?,?,?,?,?,?,?,?,?)",
                (uid, username, None, scrypt_hash(pin), compute_points(bag), t, t, t, json.dumps(data, separators=(",", ":"))))
+    if email:
+        db.execute("INSERT INTO player_email VALUES(?,?,?,?)", (uid, email, t if email_mode() else None, json.dumps(default_prefs(bool(body.get("news"))))))
     return {"token": create_session(uid), "player": player_payload(load_player(uid))}
 
 
@@ -934,6 +945,10 @@ def api_battle_challenge(uid, body):
         me["data"]["battles"], them["data"]["battles"] = mb, tb
         save_player(me)
         save_player(them)
+        dur = f"{round(hours * 60)}-minute" if hours < 1 else f"{hours:g}-hour"
+        send_mail(target, "battle", f"{me['displayName']} challenged you!",
+                  f"**{me['displayName']}** wants a {dur} battle: whoever catches the most points before time runs out wins.\n\nOpen your Account, then Friends & Battles, to accept or decline.",
+                  {"battleId": bid, "from": me["displayName"]}, email_pref="battles", email_subject=f"{me['displayName']} challenged you to a Driftline battle")
         return {"battleId": bid}
 
 
@@ -1027,6 +1042,14 @@ def resolve_battle(bid, forced, forfeiter, caller):
             st["active"] = None
             pl["data"]["battles"] = st
             save_player(pl)
+            opp = b["player2DisplayName"] if me == "player1" else b["player1DisplayName"]
+            mine, theirs = (f1, f2) if me == "player1" else (f2, f1)
+            verdict = "You won!" if result == me else "It's a draw." if result == "draw" else "You lost this one."
+            how = " (forfeit)" if forfeiter else ""
+            send_mail(pl["uid"], "battle", f"Battle vs {opp}: {verdict}",
+                      f"Final score{how}: **you {round(mine):,}**, {opp} {round(theirs):,}.\n\nYour record is now {st['record']['wins']} wins, {st['record']['losses']} losses, {st['record']['draws']} draws.",
+                      {"battleId": bid, "result": "win" if result == me else "draw" if result == "draw" else "loss"}, email_pref="battles",
+                      email_subject=f"Driftline battle vs {opp}: {verdict}")
         return {"alreadyCompleted": False, **summary()}
 
 
@@ -1138,6 +1161,10 @@ def api_buy(uid, body):
         save_listing(lid, l)
         save_player(seller)
         save_player(buyer)
+        send_mail(seller["uid"], "sale", f"Sold: your {l['fishName']}",
+                  f"**{buyer['displayName']}** bought your {TIER_LABEL.get(l['fishTier'], '')} **{l['fishName']}** on the Fish Market for **{l['askPrice']:,} Chum Coins**. The coins are already in your balance.",
+                  {"price": l["askPrice"], "fish": l["fishName"], "tier": l["fishTier"]}, email_pref="sales",
+                  email_subject=f"Your {l['fishName']} sold for {l['askPrice']:,} coins")
         return {"fishName": l["fishName"], "fishTier": l["fishTier"], "price": l["askPrice"], "sellerDisplayName": l["sellerDisplayName"],
                 "catch": new_fish, "coinsSpent": buyer["data"]["shop"]["coinsSpent"]}
 
@@ -1639,6 +1666,9 @@ def api_raid_attack(uid, body):
                 else:
                     cp["data"]["play"]["inbox"] = (cp["data"]["play"].get("inbox") or [])[-19:] + [reward]
                     save_player(cp)
+                    send_mail(cuid, "raid", f"Raid won: {r['boss']}",
+                              f"The boss at **{dock['name']}** was taken down, and you helped! The **{r['boss']}** ({TIER_LABEL.get(r['tier'], '')}, worth 3× points) is in your bag, plus **{coins} Chum Coins**.",
+                              {"boss": r["boss"], "tier": r["tier"], "coins": coins})
             if r["crewDamage"]:
                 best = max(r["crewDamage"].items(), key=lambda kv: kv[1])[0]
                 set_spot(did, best, 60, uid)  # top-damage crew takes the dock
@@ -1657,7 +1687,563 @@ def api_play(uid):
         if inbox:
             p["data"]["play"]["inbox"] = []
             save_player(p)
-        return {**play_payload(p), "inbox": inbox}
+        return {**play_payload(p), "inbox": inbox, "mail": mail_summary(uid), "fotd": fish_of_the_day(),
+                "emailLinked": bool(q1("SELECT 1 FROM player_email WHERE uid=? AND verifiedAt IS NOT NULL", uid))}
+
+
+# ======================= EMAIL, MAILBOX & FISH OF THE DAY (v4.0) =======================
+import smtplib, ssl, html as _html
+from email.message import EmailMessage
+from email.utils import formataddr
+
+db.executescript("""
+CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS player_email(uid TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE UNIQUE, verifiedAt INTEGER, prefs TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS codes(id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT COLLATE NOCASE, purpose TEXT, uid TEXT, code_hash TEXT,
+  createdAt INTEGER, expires INTEGER, tries INTEGER NOT NULL DEFAULT 0, used INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS idx_codes_email ON codes(email, createdAt DESC);
+CREATE TABLE IF NOT EXISTS email_log(id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, to_addr TEXT, kind TEXT, ok INTEGER, err TEXT);
+CREATE TABLE IF NOT EXISTS email_queue(id INTEGER PRIMARY KEY AUTOINCREMENT, to_addr TEXT, subject TEXT, text TEXT, html TEXT, kind TEXT,
+  createdAt INTEGER, tries INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS mail(id TEXT PRIMARY KEY, uid TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL,
+  data TEXT, createdAt INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_mail_uid ON mail(uid, createdAt DESC);
+CREATE TABLE IF NOT EXISTS mail_state(uid TEXT NOT NULL, mailId TEXT NOT NULL, read INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY(uid, mailId));
+""")
+for k, v in {"email_from": "scodeai2026@gmail.com", "email_name": "Driftline (SCODE Games)", "daily_email_limit": 200,
+             "daily_news_hour": 7, "weekly_recap_hour": 8}.items():
+    CFG.setdefault(k, v)
+
+
+def meta_get(k, dflt=None):
+    r = q1("SELECT v FROM meta WHERE k=?", k)
+    return r["v"] if r else dflt
+
+
+def meta_set(k, v):
+    db.execute("INSERT INTO meta VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (k, str(v)))
+
+
+if not meta_get("pepper"):
+    meta_set("pepper", secrets.token_hex(32))
+PEPPER = meta_get("pepper").encode()
+EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[A-Za-z]{2,}$")
+OPTIONAL_PREFS = ("announcements", "daily", "weekly", "battles", "sales")
+PREF_LABELS = {"announcements": "Driftline news and announcements", "daily": "the Daily Catch (Fish of the Day)",
+               "weekly": "your Weekly Recap", "battles": "battle alerts", "sales": "Fish Market sale alerts"}
+
+
+def email_password():
+    """Driftline uses the same Gmail account as Tic-Tac-Toe³, so it reuses that app password if it has none of its own."""
+    home = os.environ.get("USERPROFILE") or os.path.expanduser("~")
+    for path in (P("email-password.txt"), os.path.join(home, "tictactoe3", "server", "email-password.txt"),
+                 os.path.abspath(os.path.join(HERE, "..", "..", "tictactoe3", "server", "email-password.txt"))):
+        try:
+            v = open(path, encoding="utf-8").read().strip()
+            if v:
+                return v
+        except OSError:
+            pass
+    return None
+
+
+def email_mode():
+    if os.environ.get("DRIFTLINE_EMAIL_SINK"):
+        return "sink"
+    return "gmail" if email_password() else None
+
+
+def emails_today():
+    midnight = datetime.datetime.now().replace(hour=0, minute=0, second=0, microsecond=0).timestamp() * 1000
+    return q1("SELECT COUNT(*) c FROM email_log WHERE ts>=? AND ok=1", midnight)["c"]
+
+
+def esc(s):
+    return _html.escape(str(s or ""), quote=True)
+
+
+def unsub_token(uid):
+    return hmac.new(PEPPER, f"unsub|{uid}".encode(), hashlib.sha256).hexdigest()[:32]
+
+
+def manage_url(uid):
+    return f"{CFG['site_url']}?unsub={uid}.{unsub_token(uid)}"
+
+
+def email_html(title, body_html, cta=None, footer=None):
+    btn = ""
+    if cta:
+        btn = (f'<tr><td style="padding:6px 28px 24px"><a href="{esc(cta[1])}" style="display:inline-block;background:#0e86c4;'
+               f'background:linear-gradient(135deg,#3fd6ff,#0e86c4);color:#ffffff;text-decoration:none;font-weight:800;font-size:16px;'
+               f'padding:13px 24px;border-radius:14px">{esc(cta[0])}</a></td></tr>')
+    foot = f'<p style="margin:0 0 8px;font-size:12px;line-height:1.5;color:#6b8193">{footer}</p>' if footer else ""
+    return f"""<!DOCTYPE html><html><body style="margin:0;background:#eef5fa;font-family:Segoe UI,Helvetica,Arial,sans-serif;color:#12293a">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px 10px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:22px;box-shadow:0 8px 30px rgba(14,80,130,.14)">
+<tr><td style="border-radius:22px 22px 0 0;background:#0a3f7a;background:linear-gradient(135deg,#1b0c45,#4b1a7a 45%,#0e86c4);padding:22px 28px">
+  <div style="font-size:26px;font-weight:900;letter-spacing:-.02em;color:#ffffff">Driftline</div>
+  <div style="font-size:13px;font-weight:700;color:#bfe3ff;margin-top:2px">The GPS fishing game</div></td></tr>
+<tr><td style="padding:24px 28px 6px"><div style="font-size:21px;font-weight:900;letter-spacing:-.01em;color:#0a1f3d">{esc(title)}</div></td></tr>
+<tr><td style="padding:8px 28px 14px;font-size:15px;line-height:1.55;color:#24384f">{body_html}</td></tr>
+{btn}
+<tr><td style="padding:16px 28px 20px;border-top:1px solid #e3edf4;text-align:center">{foot}
+  <span style="font-size:12px;font-weight:800;color:#8B5CF6">Powered by SCODE</span></td></tr>
+</table></td></tr></table></body></html>"""
+
+
+def send_email_now(to, subject, text, html_body, kind):
+    """Blocking. Returns True when sent (or written to the test sink)."""
+    mode = email_mode()
+    if mode == "sink":
+        with open(os.environ["DRIFTLINE_EMAIL_SINK"], "a", encoding="utf-8") as f:
+            f.write(json.dumps({"to": to, "subject": subject, "text": text, "kind": kind}) + "\n")
+        db.execute("INSERT INTO email_log(ts,to_addr,kind,ok,err) VALUES(?,?,?,?,?)", (now(), to, kind, 1, "sink"))
+        return True
+    pw = email_password()
+    if not pw:
+        log(f"(no email-password.txt) email to {to}: {subject}")
+        return False
+    msg = EmailMessage()
+    msg["Subject"], msg["To"] = subject, to
+    msg["From"] = formataddr((CFG["email_name"], CFG["email_from"]))
+    msg.set_content(text)
+    msg.add_alternative(html_body, subtype="html")
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context(), timeout=20) as s:
+            s.login(CFG["email_from"], pw.replace(" ", ""))
+            s.send_message(msg)
+        db.execute("INSERT INTO email_log(ts,to_addr,kind,ok,err) VALUES(?,?,?,?,?)", (now(), to, kind, 1, None))
+        return True
+    except Exception as e:
+        log("!! email failed:", e)
+        db.execute("INSERT INTO email_log(ts,to_addr,kind,ok,err) VALUES(?,?,?,?,?)", (now(), to, kind, 0, str(e)[:300]))
+        return False
+
+
+def code_hash(email, purpose, code):
+    return hmac.new(PEPPER, f"{email.lower()}|{purpose}|{code}".encode(), hashlib.sha256).hexdigest()
+
+
+CODE_WHAT = {"signup": "finish creating your Driftline account", "link": "add this email to your Driftline account",
+             "reset": "reset your Driftline PIN"}
+
+
+async def issue_code(email, purpose, uid, name):
+    t = now()
+    last = q1("SELECT createdAt FROM codes WHERE email=? ORDER BY createdAt DESC LIMIT 1", email)
+    if last and t - last["createdAt"] < 45000:
+        raise ApiError(429, f"Please wait {int(45 - (t - last['createdAt']) / 1000)} seconds before asking for another code.")
+    if q1("SELECT COUNT(*) c FROM codes WHERE email=? AND createdAt>?", email, t - 3600000)["c"] >= 6:
+        raise ApiError(429, "Too many codes for this email. Try again in an hour.")
+    if emails_today() >= CFG["daily_email_limit"]:
+        raise ApiError(503, "We've hit today's email limit. Please try again tomorrow.")
+    code = f"{secrets.randbelow(1000000):06d}"
+    db.execute("UPDATE codes SET used=1 WHERE email=? AND purpose=? AND used=0", (email, purpose))
+    db.execute("INSERT INTO codes(email,purpose,uid,code_hash,createdAt,expires) VALUES(?,?,?,?,?,?)",
+               (email, purpose, uid, code_hash(email, purpose, code), t, t + 15 * 60000))
+    what = CODE_WHAT[purpose]
+    body = (f'<p style="margin:0 0 14px">Hi {esc(name) or "there"}! Use this code to {what}:</p>'
+            f'<div style="background:#0e86c4;background:linear-gradient(135deg,#ec4899,#8b5cf6,#3b82f6);border-radius:16px;padding:18px 0;text-align:center;'
+            f'font-size:38px;font-weight:900;letter-spacing:10px;color:#ffffff;font-family:Consolas,Menlo,monospace">{code}</div>'
+            f'<p style="margin:14px 0 0;color:#6b8193">It works for <b>15 minutes</b>. If you didn\'t ask for this, you can ignore this email.</p>')
+    ok = await asyncio.to_thread(send_email_now, email, f"Your Driftline code: {code}",
+                                 f"Hi {name or 'there'}!\n\nYour code to {what} is: {code}\n\nIt works for 15 minutes. "
+                                 f"If you didn't ask for this, ignore this email.\n\nPowered by SCODE",
+                                 email_html("Your Driftline code", body), "code-" + purpose)
+    if os.environ.get("DRIFTLINE_DEV_CODES") == "1":
+        DEV_CODES[email.lower()] = code
+    if not ok:
+        raise ApiError(503, "We couldn't send the email. Check the address and try again in a minute.")
+
+
+DEV_CODES = {}
+
+
+def check_code(email, purpose, code):
+    row = q1("SELECT * FROM codes WHERE email=? AND purpose=? AND used=0 ORDER BY createdAt DESC LIMIT 1", email, purpose)
+    if not row or row["expires"] < now():
+        raise bad("That code has expired. Ask for a new one.")
+    if row["tries"] >= 5:
+        raise bad("Too many wrong tries. Ask for a new code.")
+    if not hmac.compare_digest(row["code_hash"], code_hash(email, purpose, re.sub(r"\D", "", str(code or "")))):
+        db.execute("UPDATE codes SET tries=tries+1 WHERE id=?", (row["id"],))
+        raise bad("That code isn't right. Check the email and try again.")
+    db.execute("UPDATE codes SET used=1 WHERE id=?", (row["id"],))
+    return row
+
+
+def clean_email(v):
+    e = str(v or "").strip()
+    if not EMAIL_RE.match(e) or len(e) > 254:
+        raise bad("Enter a real email address.")
+    return e
+
+
+def default_prefs(news):
+    return {"announcements": bool(news), "daily": False, "weekly": bool(news), "battles": bool(news), "sales": bool(news)}
+
+
+def email_row(uid):
+    r = q1("SELECT * FROM player_email WHERE uid=?", uid)
+    if not r:
+        return None
+    d = dict(r)
+    d["prefs"] = {**default_prefs(False), **json.loads(d["prefs"] or "{}")}
+    return d
+
+
+def mask_email(e):
+    name, _, dom = e.partition("@")
+    return (name[:2] + "•••" if len(name) > 2 else name[:1] + "•••") + "@" + dom
+
+
+# ---- mailbox ----
+def send_mail(uid, kind, title, body, data=None, email_pref=None, email_subject=None, cta=None):
+    """Puts a mail in one player's mailbox (or everyone's with uid='*') and, when email_pref is given,
+    queues the same message as an email for everyone who has that email turned on."""
+    mid = rid("m", 8)
+    db.execute("INSERT INTO mail VALUES(?,?,?,?,?,?,?)", (mid, uid, kind, title[:120], body[:6000],
+                                                          json.dumps(data or {}, separators=(",", ":")), now()))
+    if email_pref:
+        rows = q("SELECT * FROM player_email WHERE verifiedAt IS NOT NULL" + ("" if uid == "*" else " AND uid=?"), *([] if uid == "*" else [uid]))
+        for r in rows:
+            prefs = {**default_prefs(False), **json.loads(r["prefs"] or "{}")}
+            if not prefs.get(email_pref):
+                continue
+            queue_email(r["uid"], r["email"], email_subject or title, title, body, email_pref, cta)
+    return mid
+
+
+def body_to_html(body):
+    # mail bodies use a tiny markup: blank line = new paragraph, **bold**, lines starting with "- " = bullets
+    out = []
+    for para in str(body).split("\n\n"):
+        text, items = [], []
+
+        def flush_text():
+            if text:
+                out.append(f'<p style="margin:0 0 12px">{"<br>".join(fmt_inline(l) for l in text)}</p>')
+                text.clear()
+
+        def flush_items():
+            if items:
+                out.append('<ul style="margin:0 0 12px;padding-left:20px">' + "".join(f'<li style="margin:3px 0">{fmt_inline(i)}</li>' for i in items) + "</ul>")
+                items.clear()
+        for line in para.split("\n"):
+            if not line.strip():
+                continue
+            if line.startswith("- "):
+                flush_text()
+                items.append(line[2:])
+            else:
+                flush_items()
+                text.append(line)
+        flush_text()
+        flush_items()
+    return "".join(out)
+
+
+def fmt_inline(s):
+    return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", esc(s))
+
+
+def queue_email(uid, to, subject, title, body, pref, cta=None):
+    footer = (f'You get this because <b>{esc(PREF_LABELS.get(pref, pref))}</b> is turned on in your Driftline account. '
+              f'<a href="{esc(manage_url(uid))}" style="color:#0e86c4">Unsubscribe from all Driftline emails</a> or change them in Account &rsaquo; Email settings.')
+    html_body = email_html(title, body_to_html(body), cta or ("Open Driftline", CFG["site_url"]), footer)
+    text = f"{title}\n\n{re.sub(r'[*]{2}', '', body)}\n\nPlay: {CFG['site_url']}\n\nUnsubscribe: {manage_url(uid)}\nPowered by SCODE"
+    db.execute("INSERT INTO email_queue(to_addr,subject,text,html,kind,createdAt) VALUES(?,?,?,?,?,?)",
+               (to, subject[:150], text, html_body, pref, now()))
+
+
+async def email_pump():
+    """Sends queued emails slowly, and always keeps 40 of the day's emails free for sign-in codes."""
+    while True:
+        try:
+            if email_mode():
+                for _ in range(10):
+                    if emails_today() >= CFG["daily_email_limit"] - 40:
+                        break
+                    r = q1("SELECT * FROM email_queue ORDER BY id LIMIT 1")
+                    if not r:
+                        break
+                    ok = await asyncio.to_thread(send_email_now, r["to_addr"], r["subject"], r["text"], r["html"], r["kind"])
+                    if ok or r["tries"] >= 2:
+                        db.execute("DELETE FROM email_queue WHERE id=?", (r["id"],))
+                    else:
+                        db.execute("UPDATE email_queue SET tries=tries+1 WHERE id=?", (r["id"],))
+                        break
+                    await asyncio.sleep(2)
+        except Exception as e:
+            log("!! email pump:", e)
+        await asyncio.sleep(30)
+
+
+MAIL_KEEP_DAYS = 60
+
+
+def api_mail(uid):
+    t = now()
+    rows = q("""SELECT m.*, COALESCE(s.read,0) AS read FROM mail m LEFT JOIN mail_state s ON s.uid=? AND s.mailId=m.id
+                WHERE (m.uid=? OR m.uid='*') AND COALESCE(s.deleted,0)=0 AND m.createdAt>?
+                ORDER BY m.createdAt DESC LIMIT 80""", uid, uid, t - MAIL_KEEP_DAYS * 86400000)
+    created = (q1("SELECT createdAt FROM players WHERE uid=?", uid) or {"createdAt": 0})["createdAt"]
+    items, dailies = [], 0
+    for r in rows:
+        if r["uid"] == "*" and r["kind"] != "announce" and r["createdAt"] < created - 86400000:
+            continue  # broadcasts from before you joined (announcements still show)
+        if r["kind"] == "daily":
+            dailies += 1
+            if dailies > 2:
+                continue  # only the latest two Daily Catch editions
+        items.append({"id": r["id"], "kind": r["kind"], "title": r["title"], "body": r["body"], "data": json.loads(r["data"] or "{}"),
+                      "createdAt": r["createdAt"], "read": bool(r["read"])})
+    return {"items": items, "unread": sum(1 for i in items if not i["read"])}
+
+
+def mail_summary(uid):
+    m = api_mail(uid)
+    return {"unread": m["unread"], "latest": m["items"][0]["id"] if m["items"] else None,
+            "fresh": [{"id": i["id"], "kind": i["kind"], "title": i["title"]} for i in m["items"] if not i["read"]][:5]}
+
+
+def api_mail_mark(uid, body, field):
+    ids = body.get("ids")
+    if body.get("all"):
+        ids = [i["id"] for i in api_mail(uid)["items"]]
+    if not isinstance(ids, list):
+        raise bad("No mail chosen.")
+    for mid in [str(x) for x in ids][:100]:
+        db.execute(f"INSERT INTO mail_state(uid,mailId,{field}) VALUES(?,?,1) ON CONFLICT(uid,mailId) DO UPDATE SET {field}=1", (uid, mid))
+    return mail_summary(uid)
+
+
+# ---- accounts & email ----
+async def api_signup_code(body, ip):
+    username = str(body.get("username") or "").strip()
+    uid = norm_username(username)
+    if not 3 <= len(uid) <= 20:
+        raise bad("Username must be 3-20 characters (letters, numbers, underscore).")
+    if q1("SELECT 1 FROM players WHERE uid=?", uid):
+        raise bad("That username is already taken.")
+    email = clean_email(body.get("email"))
+    if q1("SELECT 1 FROM player_email WHERE email=?", email):
+        raise bad("That email is already linked to another Driftline account. Use Forgot PIN to get back into it.")
+    if not LIMIT.ok(("code-ip", ip), 8, 3600):
+        raise ApiError(429, "Too many codes from this connection. Try again later.")
+    if not email_mode():
+        return {"sent": False, "emailOff": True}
+    await issue_code(email, "signup", None, username)
+    return {"sent": True}
+
+
+async def api_email_start(uid, body):
+    email = clean_email(body.get("email"))
+    other = q1("SELECT uid FROM player_email WHERE email=?", email)
+    if other and other["uid"] != uid:
+        raise bad("That email is already linked to another Driftline account.")
+    if not email_mode():
+        raise ApiError(503, "Email isn't set up on the game server yet. Try again later.")
+    if not LIMIT.ok(("code-u", uid), 8, 3600):
+        raise ApiError(429, "Too many codes. Try again later.")
+    p = load_player(uid)
+    await issue_code(email, "link", uid, p["displayName"])
+    return {"sent": True}
+
+
+EMAIL_REWARD = 50
+
+
+def api_email_verify(uid, body):
+    email = clean_email(body.get("email"))
+    with tx():
+        check_code(email, "link", body.get("code"))
+        other = q1("SELECT uid FROM player_email WHERE email=?", email)
+        if other and other["uid"] != uid:
+            raise bad("That email is already linked to another Driftline account.")
+        old = email_row(uid)
+        prefs = old["prefs"] if old else default_prefs(bool(body.get("news")))
+        db.execute("INSERT INTO player_email VALUES(?,?,?,?) ON CONFLICT(uid) DO UPDATE SET email=excluded.email, verifiedAt=excluded.verifiedAt",
+                   (uid, email, now(), json.dumps(prefs)))
+        p = load_player(uid)
+        reward = 0
+        if not p["data"].get("emailRewarded"):
+            p["data"]["emailRewarded"] = True
+            adjust_spent(p, -EMAIL_REWARD)
+            reward = EMAIL_REWARD
+            save_player(p)
+            send_mail(uid, "account", "Email added: here's 50 Chum Coins",
+                      f"Thanks for linking **{email}**. Your account is safer now: if you ever forget your PIN, tap **Forgot PIN?** on the sign-in screen and we'll email you a code.\n\n"
+                      "Pick which emails you want in **Account › Email settings**.", {"coins": EMAIL_REWARD})
+    return {"email": email, "verified": True, "prefs": prefs, "reward": reward, "coinsSpent": (p["data"].get("shop") or {}).get("coinsSpent") or 0}
+
+
+def api_email_get(uid):
+    r = email_row(uid)
+    return {"email": r["email"] if r else None, "verified": bool(r and r["verifiedAt"]), "prefs": r["prefs"] if r else default_prefs(False),
+            "available": bool(email_mode())}
+
+
+def api_email_prefs(uid, body):
+    r = email_row(uid)
+    if not r:
+        raise bad("Add an email first.")
+    prefs = r["prefs"]
+    for k in OPTIONAL_PREFS:
+        if k in (body.get("prefs") or {}):
+            prefs[k] = bool(body["prefs"][k])
+    db.execute("UPDATE player_email SET prefs=? WHERE uid=?", (json.dumps(prefs), uid))
+    return {"prefs": prefs}
+
+
+def api_unsubscribe(body):
+    m = re.fullmatch(r"([a-z0-9_]{3,20})\.([a-f0-9]{32})", str(body.get("token") or ""))
+    if not m or not hmac.compare_digest(m.group(2), unsub_token(m.group(1))):
+        raise bad("That unsubscribe link isn't valid.")
+    r = email_row(m.group(1))
+    if r:
+        db.execute("UPDATE player_email SET prefs=? WHERE uid=?", (json.dumps(default_prefs(False)), m.group(1)))
+    return {"unsubscribed": True, "displayName": (q1("SELECT displayName FROM players WHERE uid=?", m.group(1)) or {"displayName": ""})["displayName"]}
+
+
+async def api_pin_forgot(body, ip):
+    uid = norm_username(body.get("username"))
+    if not LIMIT.ok(("forgot", ip), 6, 3600):
+        raise ApiError(429, "Too many tries. Wait an hour, then try again.")
+    p = load_player(uid)
+    r = email_row(uid) if p else None
+    if not p:
+        raise bad("No account found with that username.")
+    if not r or not r["verifiedAt"]:
+        raise bad("This account has no email linked, so we can't send a reset code. Ask the game's admin to reset your PIN.")
+    if not email_mode():
+        raise ApiError(503, "Email isn't working on the game server right now. Try again later.")
+    await issue_code(r["email"], "reset", uid, p["displayName"])
+    return {"sent": True, "hint": mask_email(r["email"])}
+
+
+def api_pin_reset(body, ip):
+    uid = norm_username(body.get("username"))
+    pin = str(body.get("pin") or "")
+    if not re.fullmatch(r"\d{6}", pin):
+        raise bad("PIN must be exactly 6 digits.")
+    r = email_row(uid)
+    if not r:
+        raise bad("This account has no email linked.")
+    with tx():
+        check_code(r["email"], "reset", body.get("code"))
+        db.execute("UPDATE players SET pinHash=NULL, pinScrypt=? WHERE uid=?", (scrypt_hash(pin), uid))
+        db.execute("DELETE FROM sessions WHERE uid=?", (uid,))
+        send_mail(uid, "account", "Your PIN was changed", "Your Driftline PIN was just reset with a code sent to your email. "
+                  "If this wasn't you, reset it again with **Forgot PIN?** and tell the game's admin.")
+    FAILS.clear(("u", uid))
+    p = load_player(uid)
+    LAST_SEEN[uid] = now()
+    return {"token": create_session(uid), "player": player_payload(p)}
+
+
+# ---- Fish of the Day ----
+FOTD_POOL = [(n, "hard") for n in FISH.get("hard", [])] + [(n, "rare") for n in FISH.get("rare", [])]
+
+
+def fotd_day(t_ms=None):
+    # a fixed Pacific day (UTC-8) so it changes at midnight in BC, same as on the phone
+    return datetime.datetime.fromtimestamp(((t_ms or now()) - 8 * 3600000) / 1000, datetime.timezone.utc).date().isoformat()
+
+
+def fnv1a(s):
+    h = 0x811C9DC5
+    for ch in s.encode("utf-8"):
+        h = ((h ^ ch) * 0x01000193) & 0xFFFFFFFF
+    return h
+
+
+def fish_of_the_day(day=None):
+    day = day or fotd_day()
+    name, tier = FOTD_POOL[fnv1a("fotd:" + day) % len(FOTD_POOL)]
+    return {"day": day, "name": name, "tier": tier, "boost": 5}
+
+
+TIER_LABEL = {"common": "Common", "hard": "Hard Catch", "rare": "Rare", "superrare": "Super Rare", "ultimate": "Ultimate", "abyssal": "Abyssal"}
+
+
+def catches_between(a, b):
+    out = []
+    for r in q("SELECT uid, displayName, data FROM players WHERE updatedAt>?", a):
+        for c in (json.loads(r["data"]).get("bag") or []):
+            if a <= (c.get("ts") or 0) < b:
+                out.append((r["uid"], r["displayName"], c))
+    return out
+
+
+def make_daily_news():
+    f = fish_of_the_day()
+    t = now()
+    rows = catches_between(t - 86400000, t)
+    per = defaultdict(float)
+    names = {}
+    for uid, name, c in rows:
+        per[uid] += fish_points(c)
+        names[uid] = name
+    top = sorted(per.items(), key=lambda kv: -kv[1])[:3]
+    best = max(rows, key=lambda r: (tier_index(r[2].get("tier")), fish_points(r[2])), default=None)
+    lines = [f"Today's Fish of the Day is the **{f['name']}** ({TIER_LABEL[f['tier']]}). Every fish you land today has an extra **5% chance** to be one.", ""]
+    if rows:
+        lines.append(f"**Yesterday on the water:** {len(rows)} fish caught by {len(per)} angler{'s' if len(per) != 1 else ''}.")
+        if best:
+            lines.append(f"**Catch of the day:** {best[1]} landed a {TIER_LABEL.get(best[2].get('tier'), '')} {best[2].get('name')}.")
+        if top:
+            lines += ["", "**Top anglers yesterday**"] + [f"- {names[u]}: {round(p):,} pts" for u, p in top]
+    else:
+        lines.append("It was quiet on the water yesterday. Be the first on the leaderboard today!")
+    send_mail("*", "daily", f"The Daily Catch: {f['name']}", "\n".join(lines), {"fotd": f}, email_pref="daily",
+              email_subject=f"Fish of the Day: {f['name']} (+5% today)")
+
+
+def make_weekly_recaps():
+    t = now()
+    a = t - 7 * 86400000
+    rows = catches_between(a, t)
+    per = defaultdict(list)
+    names = {}
+    for uid, name, c in rows:
+        per[uid].append(c)
+        names[uid] = name
+    ranking = sorted(per, key=lambda u: -sum(fish_points(c) for c in per[u]))
+    for i, uid in enumerate(ranking):
+        cs = per[uid]
+        pts = sum(fish_points(c) for c in cs)
+        best = max(cs, key=lambda c: (tier_index(c.get("tier")), fish_points(c)))
+        rare = sum(1 for c in cs if tier_index(c.get("tier")) >= 2)
+        body = (f"Here's your week on the water, {names[uid]}:\n\n"
+                f"- **{len(cs)}** fish caught for **{round(pts):,}** points\n- **{rare}** Rare or better\n"
+                f"- Best catch: **{best.get('name')}** ({TIER_LABEL.get(best.get('tier'), '')})\n- This week's rank: **#{i + 1}** of {len(ranking)}\n\n"
+                "A new week starts now. Good luck out there!")
+        send_mail(uid, "weekly", "Your Weekly Recap", body, {"rank": i + 1, "fish": len(cs), "points": round(pts)}, email_pref="weekly",
+                  email_subject=f"Your Driftline week: {len(cs)} fish, rank #{i + 1}")
+
+
+def scheduled_mail():
+    lt = datetime.datetime.now()
+    today = lt.date().isoformat()
+    if lt.hour >= CFG["daily_news_hour"] and meta_get("daily_news_day") != today:
+        meta_set("daily_news_day", today)
+        make_daily_news()
+        log("Daily Catch sent:", fish_of_the_day()["name"])
+    if lt.weekday() == 0 and lt.hour >= CFG["weekly_recap_hour"] and meta_get("weekly_recap_day") != today:
+        meta_set("weekly_recap_day", today)
+        make_weekly_recaps()
+        log("Weekly Recaps sent")
+
+
+def announce(title, body, also_email):
+    title, body = str(title or "").strip(), str(body or "").strip()
+    if not title or not body:
+        raise bad("Write a title and a message.")
+    mid = send_mail("*", "announce", title, body, {}, email_pref="announcements" if also_email else None)
+    queued = q1("SELECT COUNT(*) c FROM email_queue")["c"]
+    return {"id": mid, "queued": queued}
 
 
 # ======================= HTTP =======================
@@ -1701,7 +2287,20 @@ def flush_traffic():
 
 # (method, path) -> (handler(ctx), needs_auth)
 ROUTES = {
-    ("GET", "/api/health"): (lambda c: {"ok": True, "version": VERSION, "time": now(), "online": sum(1 for v in LAST_SEEN.values() if now() - v < 600000)}, False),
+    ("GET", "/api/health"): (lambda c: {"ok": True, "version": VERSION, "time": now(), "online": sum(1 for v in LAST_SEEN.values() if now() - v < 600000),
+                                       "email": bool(email_mode()), "fotd": fish_of_the_day()}, False),
+    ("POST", "/api/signup/code"): (lambda c: api_signup_code(c["body"], c["ip"]), False),
+    ("POST", "/api/pin/forgot"): (lambda c: api_pin_forgot(c["body"], c["ip"]), False),
+    ("POST", "/api/pin/reset"): (lambda c: api_pin_reset(c["body"], c["ip"]), False),
+    ("POST", "/api/email/unsubscribe"): (lambda c: api_unsubscribe(c["body"]), False),
+    ("GET", "/api/email"): (lambda c: api_email_get(c["uid"]), True),
+    ("POST", "/api/email/start"): (lambda c: api_email_start(c["uid"], c["body"]), True),
+    ("POST", "/api/email/verify"): (lambda c: api_email_verify(c["uid"], c["body"]), True),
+    ("POST", "/api/email/prefs"): (lambda c: api_email_prefs(c["uid"], c["body"]), True),
+    ("GET", "/api/mail"): (lambda c: api_mail(c["uid"]), True),
+    ("POST", "/api/mail/read"): (lambda c: api_mail_mark(c["uid"], c["body"], "read"), True),
+    ("POST", "/api/mail/delete"): (lambda c: api_mail_mark(c["uid"], c["body"], "deleted"), True),
+    ("GET", "/api/fotd"): (lambda c: fish_of_the_day(), False),
     ("POST", "/api/signup"): (lambda c: api_signup(c["body"], c["ip"]), False),
     ("POST", "/api/signin"): (lambda c: api_signin(c["body"], c["ip"]), False),
     ("GET", "/api/me"): (lambda c: player_payload(load_player(c["uid"])), True),
@@ -1869,6 +2468,12 @@ async def housekeeping():
             db.execute("DELETE FROM sessions WHERE lastSeen < ?", (now() - SESSION_TTL,))
             db.execute("DELETE FROM raids WHERE win < ?", (raid_window(now()) - 12,))
             flush_traffic()
+            if not os.environ.get("DRIFTLINE_NO_SCHEDULED_MAIL"):
+                scheduled_mail()
+            db.execute("DELETE FROM mail WHERE createdAt < ?", (now() - MAIL_KEEP_DAYS * 86400000,))
+            db.execute("DELETE FROM mail_state WHERE mailId NOT IN (SELECT id FROM mail)")
+            db.execute("DELETE FROM codes WHERE createdAt < ?", (now() - 2 * 86400000,))
+            db.execute("DELETE FROM email_log WHERE ts < ?", (now() - 30 * 86400000,))
             LIMIT.prune()
             FAILS.prune()
             if not os.environ.get("DRIFTLINE_NO_BACKUP"):
@@ -1942,6 +2547,12 @@ def make_admin_app():
             "listings": q1("SELECT COUNT(*) c FROM listings WHERE status='active'")["c"],
             "docks_cached": q1("SELECT COUNT(*) c FROM docks")["c"],
             "gifts": [dict(g) for g in q("SELECT * FROM giftCodes ORDER BY createdAt DESC LIMIT 20")],
+            "email": {"mode": email_mode(), "from": CFG["email_from"], "sentToday": emails_today(), "limit": CFG["daily_email_limit"],
+                      "queued": q1("SELECT COUNT(*) c FROM email_queue")["c"],
+                      "linked": q1("SELECT COUNT(*) c FROM player_email WHERE verifiedAt IS NOT NULL")["c"],
+                      "failedToday": q1("SELECT COUNT(*) c FROM email_log WHERE ok=0 AND ts>?", now() - 86400000)["c"]},
+            "fotd": fish_of_the_day(),
+            "announcements": [{"id": m["id"], "title": m["title"], "createdAt": m["createdAt"]} for m in q("SELECT * FROM mail WHERE kind='announce' ORDER BY createdAt DESC LIMIT 10")],
         })
 
     @r.get("/api/players")
@@ -1953,8 +2564,22 @@ def make_admin_app():
             d = json.loads(x["data"])
             out.append({"uid": x["uid"], "name": x["displayName"], "points": x["points"], "coins": math.floor(x["points"] - ((d.get("shop") or {}).get("coinsSpent") or 0)),
                         "fish": len(d.get("bag") or []), "crew": (d.get("play") or {}).get("crew"), "created": x["createdAt"], "updated": x["updatedAt"],
-                        "online": now() - LAST_SEEN.get(x["uid"], 0) < 600000})
+                        "online": now() - LAST_SEEN.get(x["uid"], 0) < 600000,
+                        "email": bool(q1("SELECT 1 FROM player_email WHERE uid=? AND verifiedAt IS NOT NULL", x["uid"]))})
         return web.json_response({"ok": True, "players": out})
+
+    @r.post("/api/announce")
+    async def announce_route(request):
+        d = await request.json()
+        try:
+            return web.json_response({"ok": True, **announce(d.get("title"), d.get("body"), bool(d.get("email")))})
+        except ApiError as e:
+            return web.json_response({"ok": False, "error": e.message})
+
+    @r.post("/api/daily-now")
+    async def daily_now(request):
+        make_daily_news()
+        return web.json_response({"ok": True})
 
     @r.post("/api/players/{uid}/pin")
     async def reset_pin(request):
@@ -2021,7 +2646,11 @@ async def main():
     await web.TCPSite(admin_runner, "127.0.0.1", CFG["admin_port"]).start()
     n = q1("SELECT COUNT(*) c FROM players")["c"]
     log(f"Driftline server v{VERSION} running on port {CFG['port']} · admin on http://127.0.0.1:{CFG['admin_port']} · {n} players")
+    em = email_mode()
+    log("Email: " + ("on (" + CFG["email_from"] + f", up to {CFG['daily_email_limit']} a day)" if em == "gmail" else "test sink" if em else
+                     "OFF: put the Gmail app password in server\\email-password.txt (or Tic-Tac-Toe³'s) to turn on email codes"))
     asyncio.ensure_future(housekeeping())
+    asyncio.ensure_future(email_pump())
     while True:
         await asyncio.sleep(3600)
 

@@ -41,9 +41,18 @@ code{background:var(--soft);padding:2px 6px;border-radius:6px;font-weight:700}
   <main>
     <div class="cards" id="cards"></div>
     <h2>Online now</h2><div id="online" class="muted"></div>
+    <h2>Send an announcement</h2>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <input id="atitle" maxlength="120" placeholder="Title, e.g. Double points weekend!">
+      <textarea id="abody" rows="5" placeholder="Message. Leave a blank line between paragraphs. **bold** works, and lines starting with - become bullets." style="font:inherit;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);resize:vertical"></textarea>
+      <div class="row"><label class="row" style="gap:6px;font-weight:700"><input type="checkbox" id="aemail" checked style="width:18px;height:18px"> Also email players who turned on announcements</label>
+        <span class="sp" style="flex:1"></span><button class="pri" id="asend">Send to everyone</button></div>
+      <p class="muted">It lands in every player's mailbox in the game (with the fly-in animation next time they open it). Emails go out slowly in the background.</p>
+      <div id="alist" class="muted"></div>
+    </div>
     <h2>Players</h2>
     <div class="row" style="margin-bottom:8px"><input id="q" placeholder="Search username"><button id="search">Search</button></div>
-    <table><thead><tr><th>Player</th><th>Points</th><th>Coins</th><th>Fish</th><th>Crew</th><th>Last active</th><th></th></tr></thead><tbody id="players"></tbody></table>
+    <table><thead><tr><th>Player</th><th>Points</th><th>Coins</th><th>Fish</th><th>Crew</th><th>Email</th><th>Last active</th><th></th></tr></thead><tbody id="players"></tbody></table>
     <h2>Gift codes</h2>
     <div class="row" style="margin-bottom:8px"><input id="gamt" type="number" min="1" placeholder="Chum Coins"><button class="pri" id="gmake">Make code</button><span id="gnew"></span></div>
     <table><thead><tr><th>Code</th><th>Coins</th><th>Made</th><th>Used by</th></tr></thead><tbody id="gifts"></tbody></table>
@@ -77,7 +86,11 @@ async function load(){
     <div class="card"><b>${o.online.length}</b><span>online now (last 10 min)</span></div>
     <div class="card"><b>${o.active_today}</b><span>played in the last day</span></div>
     <div class="card"><b>${mb(td.bytes_out)}</b><span>sent today · ${td.requests} requests</span></div>
-    <div class="card"><b>${up}</b><span>uptime · v${esc(o.version)}</span></div>`;
+    <div class="card"><b>${up}</b><span>uptime · v${esc(o.version)}</span></div>
+    <div class="card"><b>${o.email.mode ? o.email.sentToday + ' / ' + o.email.limit : 'Off'}</b><span>${o.email.mode ? 'emails sent today' + (o.email.queued ? ' · ' + o.email.queued + ' waiting' : '') + (o.email.failedToday ? ' · ' + o.email.failedToday + ' failed' : '') : 'email: no app password found'}</span></div>
+    <div class="card"><b>${o.email.linked}</b><span>players with an email</span></div>
+    <div class="card"><b style="font-size:18px">${esc(o.fotd.name)}</b><span>Fish of the Day (+5%)</span></div>`;
+  $('alist').innerHTML = o.announcements.length ? 'Sent: ' + o.announcements.map(a=>`<b>${esc(a.title)}</b> (${ago(a.createdAt)})`).join(' · ') : '';
   $('online').innerHTML = o.online.length ? o.online.map(x=>`<span class="dot"></span>${esc(x.uid)} <span class="muted">(${x.ago < 60 ? 'now' : Math.round(x.ago/60)+' min'})</span>`).join(' &nbsp; ') : 'Nobody right now.';
   $('gifts').innerHTML = o.gifts.map(g=>`<tr><td><code>${esc(g.code)}</code></td><td>${g.amount}</td><td>${ago(g.createdAt)}</td><td>${g.redeemed ? esc(g.redeemedBy) : '<span class="muted">not used yet</span>'}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No codes yet.</td></tr>';
   $('traffic').innerHTML = o.traffic.map(t=>`<tr><td>${t.day}</td><td>${t.requests}</td><td>${mb(t.bytes_out)}</td><td>${mb(t.bytes_in)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Nothing yet.</td></tr>';
@@ -87,8 +100,8 @@ async function players(){
   const d = await api('/api/players?q=' + encodeURIComponent($('q').value.trim()));
   $('players').innerHTML = d.players.map(p=>`<tr>
     <td>${p.online ? '<span class="dot"></span>' : ''}<b>${esc(p.name)}</b> <span class="muted">${esc(p.uid)}</span></td>
-    <td>${Math.round(p.points).toLocaleString()}</td><td>${p.coins.toLocaleString()}</td><td>${p.fish.toLocaleString()}</td><td>${esc(p.crew || '-')}</td><td>${ago(p.updated)}</td>
-    <td class="row"><button class="small" data-pin="${esc(p.uid)}">Reset PIN</button><button class="small" data-coins="${esc(p.uid)}">Give coins</button><button class="small bad" data-kick="${esc(p.uid)}">Sign out</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">No players found.</td></tr>';
+    <td>${Math.round(p.points).toLocaleString()}</td><td>${p.coins.toLocaleString()}</td><td>${p.fish.toLocaleString()}</td><td>${esc(p.crew || '-')}</td><td>${p.email ? '✓' : '<span class="muted">-</span>'}</td><td>${ago(p.updated)}</td>
+    <td class="row"><button class="small" data-pin="${esc(p.uid)}">Reset PIN</button><button class="small" data-coins="${esc(p.uid)}">Give coins</button><button class="small bad" data-kick="${esc(p.uid)}">Sign out</button></td></tr>`).join('') || '<tr><td colspan="8" class="muted">No players found.</td></tr>';
 }
 $('go').onclick = async ()=>{
   const r = await fetch('/login', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ password: $('pw').value }) });
@@ -103,6 +116,13 @@ $('q').onkeydown = e=>{ if(e.key === 'Enter') players(); };
 $('gmake').onclick = async ()=>{
   const d = await api('/api/gift', { amount: parseInt($('gamt').value, 10) });
   if(d.ok){ $('gnew').innerHTML = `New code: <code>${esc(d.code)}</code>`; load(); } else toast(d.error);
+};
+$('asend').onclick = async ()=>{
+  const title = $('atitle').value.trim(), body = $('abody').value.trim();
+  if(!title || !body) return toast('Write a title and a message');
+  if(!confirm('Send "' + title + '" to every player?')) return;
+  const d = await api('/api/announce', { title, body, email: $('aemail').checked });
+  if(d.ok){ $('atitle').value = ''; $('abody').value = ''; toast('Sent!' + (d.queued ? ' ' + d.queued + ' emails going out' : '')); load(); } else toast(d.error);
 };
 $('backup').onclick = async ()=>{ const d = await api('/api/backup', {}); toast(d.ok ? 'Backed up' : 'Backup failed'); };
 $('players').onclick = async e=>{
