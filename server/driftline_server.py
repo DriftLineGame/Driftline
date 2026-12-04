@@ -2575,7 +2575,7 @@ def make_admin_app():
                       "linked": q1("SELECT COUNT(*) c FROM player_email WHERE verifiedAt IS NOT NULL")["c"],
                       "failedToday": q1("SELECT COUNT(*) c FROM email_log WHERE ok=0 AND ts>?", now() - 86400000)["c"]},
             "fotd": fish_of_the_day(),
-            "client_errors": [dict(x) for x in q("SELECT ts, uid, ver, place, msg, ua FROM client_errors ORDER BY id DESC LIMIT 15")],
+            "client_errors": [dict(x) for x in q("SELECT ts, uid, ver, place, msg, ua, substr(stack, 1, 700) AS stack FROM client_errors ORDER BY id DESC LIMIT 15")],
             "announcements": [{"id": m["id"], "title": m["title"], "createdAt": m["createdAt"]} for m in q("SELECT * FROM mail WHERE kind='announce' ORDER BY createdAt DESC LIMIT 10")],
         })
 
