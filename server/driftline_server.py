@@ -14,7 +14,7 @@ from collections import defaultdict
 
 from aiohttp import web, ClientSession, ClientTimeout
 
-VERSION = "4.1"
+VERSION = "4.2"
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, ".."))
 P = lambda *a: os.path.join(HERE, *a)
@@ -112,6 +112,7 @@ CREATE INDEX IF NOT EXISTS idx_docks_cell ON docks(cell);
 CREATE TABLE IF NOT EXISTS spots(dockId TEXT PRIMARY KEY, crew TEXT, strength INTEGER NOT NULL DEFAULT 0, updatedAt INTEGER NOT NULL, lastByUid TEXT);
 CREATE TABLE IF NOT EXISTS raids(id TEXT PRIMARY KEY, dockId TEXT NOT NULL, win INTEGER NOT NULL, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS traffic(day TEXT PRIMARY KEY, bytes_out INTEGER NOT NULL DEFAULT 0, bytes_in INTEGER NOT NULL DEFAULT 0, requests INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS contact_messages(id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, name TEXT, email TEXT, topic TEXT, message TEXT, ip TEXT, emailed INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS client_errors(id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, uid TEXT, ip TEXT, ver TEXT, place TEXT, msg TEXT, stack TEXT, ua TEXT);
 """)
 
@@ -1793,12 +1794,12 @@ def email_html(title, body_html, cta=None, footer=None):
 </table></td></tr></table></body></html>"""
 
 
-def send_email_now(to, subject, text, html_body, kind):
+def send_email_now(to, subject, text, html_body, kind, reply_to=None):
     """Blocking. Returns True when sent (or written to the test sink)."""
     mode = email_mode()
     if mode == "sink":
         with open(os.environ["DRIFTLINE_EMAIL_SINK"], "a", encoding="utf-8") as f:
-            f.write(json.dumps({"to": to, "subject": subject, "text": text, "kind": kind}) + "\n")
+            f.write(json.dumps({"to": to, "subject": subject, "text": text, "kind": kind, "reply_to": reply_to}) + "\n")
         db.execute("INSERT INTO email_log(ts,to_addr,kind,ok,err) VALUES(?,?,?,?,?)", (now(), to, kind, 1, "sink"))
         return True
     pw = email_password()
@@ -1808,6 +1809,8 @@ def send_email_now(to, subject, text, html_body, kind):
     msg = EmailMessage()
     msg["Subject"], msg["To"] = subject, to
     msg["From"] = formataddr((CFG["email_name"], CFG["email_from"]))
+    if reply_to:
+        msg["Reply-To"] = reply_to
     msg.set_content(text)
     msg.add_alternative(html_body, subtype="html")
     try:
@@ -2307,8 +2310,62 @@ def api_client_error(c):
     return {"ok": True}
 
 
+# ---------------- contact form on the SCODE site (v4.2) ----------------
+CONTACT_HITS = {}
+CONTACT_TOPICS = ["Custom website quote", "Driftline", "Tic-Tac-Toe³", "SCODE AI", "Something else"]
+
+
+def owner_email():
+    """Where contact messages go: the owner email set up for the SCODE Hub, else the game's own inbox."""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hub", "config.json"), encoding="utf-8") as f:
+            e = (json.load(f).get("owner_email") or "").strip()
+            if EMAIL_RE.fullmatch(e):
+                return e
+    except Exception:
+        pass
+    return CFG["email_from"]
+
+
+async def api_contact(c):
+    b = c["body"]
+    if str(b.get("website") or "").strip():          # hidden field only bots fill in
+        return {"ok": True}
+    name = re.sub(r"\s+", " ", str(b.get("name") or "")).strip()[:80]
+    email = str(b.get("email") or "").strip()[:120]
+    topic = str(b.get("topic") or "").strip()
+    message = str(b.get("message") or "").strip()[:4000]
+    if not name:
+        raise bad("Please add your name.")
+    if not EMAIL_RE.fullmatch(email):
+        raise bad("That email address doesn't look right.")
+    if topic not in CONTACT_TOPICS:
+        topic = "Something else"
+    if len(message) < 10:
+        raise bad("Please write a little more in your message.")
+    t, ip = time.time(), c["ip"]
+    hits = [x for x in CONTACT_HITS.get(ip, []) if x > t - 3600]
+    if len(hits) >= 3:
+        raise ApiError(429, "You've sent a few messages already. Please try again in an hour.")
+    if (q1("SELECT COUNT(*) AS n FROM contact_messages WHERE ts > ?", now() - 86400000) or {"n": 0})["n"] >= 40:
+        raise ApiError(429, "The contact form is busy today. Please email scodeai2026@gmail.com instead.")
+    CONTACT_HITS[ip] = hits + [t]
+    cur = db.execute("INSERT INTO contact_messages(ts, name, email, topic, message, ip) VALUES(?,?,?,?,?,?)", (now(), name, email, topic, message, ip))
+    mid = cur.lastrowid
+    subject = f"SCODE contact: {topic} from {name}"
+    text = f"New message from the SCODE site\n\nName: {name}\nEmail: {email}\nAbout: {topic}\n\n{message}\n\nReply to this email to answer {name} directly."
+    body = (f'<p style="margin:0 0 12px"><b>Name:</b> {esc(name)}<br><b>Email:</b> <a href="mailto:{esc(email)}">{esc(email)}</a><br><b>About:</b> {esc(topic)}</p>'
+            f'<p style="margin:0 0 12px;white-space:pre-wrap">{esc(message)}</p><p style="margin:0;color:#667">Reply to this email to answer {esc(name)} directly.</p>')
+    html_body = email_html("New message from the SCODE site", body)
+    ok = await asyncio.to_thread(send_email_now, owner_email(), subject, text, html_body, "contact", email)
+    db.execute("UPDATE contact_messages SET emailed=? WHERE id=?", (1 if ok else 0, mid))
+    log(f"Contact message from {name} about {topic}" + ("" if ok else " (email failed; saved on the server)"))
+    return {"ok": True}
+
+
 # (method, path) -> (handler(ctx), needs_auth)
 ROUTES = {
+    ("POST", "/api/contact"): (api_contact, False),
     ("POST", "/api/client-error"): (api_client_error, False),
     ("GET", "/api/health"): (lambda c: {"ok": True, "version": VERSION, "time": now(), "online": sum(1 for v in LAST_SEEN.values() if now() - v < 600000),
                                        "email": bool(email_mode()), "fotd": fish_of_the_day()}, False),
@@ -2575,6 +2632,7 @@ def make_admin_app():
                       "linked": q1("SELECT COUNT(*) c FROM player_email WHERE verifiedAt IS NOT NULL")["c"],
                       "failedToday": q1("SELECT COUNT(*) c FROM email_log WHERE ok=0 AND ts>?", now() - 86400000)["c"]},
             "fotd": fish_of_the_day(),
+            "contact": [dict(x) for x in q("SELECT ts, name, email, topic, message, emailed FROM contact_messages ORDER BY id DESC LIMIT 10")],
             "client_errors": [dict(x) for x in q("SELECT ts, uid, ver, place, msg, ua, substr(stack, 1, 700) AS stack FROM client_errors ORDER BY id DESC LIMIT 15")],
             "announcements": [{"id": m["id"], "title": m["title"], "createdAt": m["createdAt"]} for m in q("SELECT * FROM mail WHERE kind='announce' ORDER BY createdAt DESC LIMIT 10")],
         })
